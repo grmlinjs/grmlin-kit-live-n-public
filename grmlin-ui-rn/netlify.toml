@@ -1,0 +1,63 @@
+# react-native.grmlin.org on Netlify. Site settings → Base directory: grmlin-ui-rn
+# A Bun workspace: Netlify installs the whole workspace here (bun.lock), then builds the docs
+# site (apps/docs): React Router, every page prerendered into apps/docs/build/client.
+
+[build]
+  command = "bun --filter @rnr/docs build"
+  publish = "apps/docs/build/client"
+  # Build only when this folder changed (pushes to grmlin/, grmlin-docs/ or
+  # grmlin-ui/ don't trigger it). The first build and "Clear cache and deploy" always run.
+  ignore = "[ \"$CACHED_COMMIT_REF\" = \"$COMMIT_REF\" ] && exit 1 || git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ."
+
+[build.environment]
+  # Bun installs (bun.lock, bunfig.toml: hoisted, as Expo needs); Vite builds on Node 24.
+  BUN_VERSION = "1.4.5"
+  NODE_VERSION = "24"
+
+# Old addresses (a static site has no server to redirect).
+[[redirects]]
+  from = "/getting-started/introduction"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/getting-started/initial-setup"
+  to = "/docs/installation"
+  status = 301
+
+[[redirects]]
+  from = "/components/:slug"
+  to = "/docs/components/:slug"
+  status = 301
+
+# Prerendered pages are files and win; any other address loads the app,
+# which shows the "not here" page.
+[[redirects]]
+  from = "/*"
+  to = "/__spa-fallback.html"
+  status = 404
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# The search index (a file with no extension).
+[[headers]]
+  for = "/api/search"
+  [headers.values]
+    Content-Type = "application/json; charset=utf-8"
+
+# The component registry the shadcn CLI installs from: any site may fetch it.
+[[headers]]
+  for = "/r/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Strict-Transport-Security = "max-age=31536000"

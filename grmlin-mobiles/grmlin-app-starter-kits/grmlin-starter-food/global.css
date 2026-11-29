@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Grmlin's mobile theme (grmlin-mobiles/zbox/theme-base.md, section 6).
+   Colours as HSL parts, the kit's way (grmlin-ui-rn): classes use hsl(var(--x)).
+   The same values live in lib/theme.ts; theme.test.ts fails if they differ.
+   Text on the green is dark ink (8.0:1); white would be 2.2:1. */
+
+@layer base {
+  :root {
+    --background: 0 0% 98%;
+    --foreground: 240 5.9% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 5.9% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 5.9% 10%;
+    --primary: 143.9 100% 39.4%;
+    --primary-foreground: 240 5.9% 10%;
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%;
+    --accent-foreground: 240 5.9% 10%;
+    --destructive: 346.8 77.2% 49.8%;
+    --destructive-foreground: 0 0% 100%;
+    --brand-text: 143.3 100% 23.7%;
+    --success: 161.8 100% 23.9%;
+    --warning: 24.7 100% 36.7%;
+    --info: 202.5 100% 32.9%;
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 143.9 100% 39.4%;
+    --radius: 0.75rem;
+  }
+
+  .dark:root {
+    --background: 240 5.9% 10%;
+    --foreground: 240 4.8% 95.9%;
+    --card: 240 3.1% 12.5%;
+    --card-foreground: 240 4.8% 95.9%;
+    --popover: 240 3.7% 15.9%;
+    --popover-foreground: 240 4.8% 95.9%;
+    --primary: 143.9 100% 39.4%;
+    --primary-foreground: 240 5.9% 10%;
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 240 4.8% 95.9%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%;
+    --accent-foreground: 240 4.8% 95.9%;
+    --destructive: 349.6 100% 69.4%;
+    --destructive-foreground: 240 5.9% 10%;
+    --brand-text: 143.9 100% 39.4%;
+    --success: 161.3 100% 41.6%;
+    --warning: 43.3 96.4% 56.3%;
+    --info: 195.8 100% 50%;
+    --border: 240 1.9% 20.8%;
+    --input: 240 1.6% 24.3%;
+    --ring: 143.9 100% 39.4%;
+    --radius: 0.75rem;
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "shared-confirm-dialog",
+  "title": "Confirm Dialog",
+  "description": "useConfirm(): a promise-based confirm on Grmlin's dialog, in place of window.confirm().",
+  "registryDependencies": [
+    "@grmlin/shared-dialog-layout",
+    "@grmlin/shared-fullscreen-dialog"
+  ],
+  "files": [
+    {
+      "path": "app/registry/components/ui/shared-confirm-dialog.tsx",
+      "content": "// ============================================================\n// Confirm dialog — app-wide, promise-based, on SharedFullscreenDialog\n// ============================================================\n//   const confirm = useConfirm()\n//   if (await confirm({ title: \"Delete page?\", destructive: true })) { … }\n// Replaces window.confirm(). Rendered once by <ConfirmProvider> (AppShell).\n// ============================================================\n\nimport { createContext, useCallback, useContext, useRef, useState } from \"react\"\n\nimport { SharedConfirmBody } from \"@/registry/components/ui/shared-dialog-layout\"\nimport { SharedFullscreenDialog } from \"@/registry/components/ui/shared-fullscreen-dialog\"\n\nexport type ConfirmOptions = {\n  title: React.ReactNode\n  description?: React.ReactNode\n  confirmText?: React.ReactNode\n  cancelText?: React.ReactNode\n  destructive?: boolean\n}\n\nconst ConfirmContext = createContext<\n  ((o: ConfirmOptions) => Promise<boolean>) | null\n>(null)\n\nexport function ConfirmProvider({ children }: { children: React.ReactNode }) {\n  const [opts, setOpts] = useState<ConfirmOptions | null>(null)\n  const [open, setOpen] = useState(false)\n  const resolver = useRef<((v: boolean) => void) | null>(null)\n\n  const confirm = useCallback((o: ConfirmOptions) => {\n    setOpts(o)\n    setOpen(true)\n    return new Promise<boolean>((resolve) => {\n      resolver.current = resolve\n    })\n  }, [])\n\n  const settle = (value: boolean) => {\n    resolver.current?.(value)\n    resolver.current = null\n    setOpen(false)\n  }\n\n  return (\n    <ConfirmContext.Provider value={confirm}>\n      {children}\n      <SharedFullscreenDialog\n        open={open}\n        onOpenChange={(next) => !next && settle(false)}\n        trigger={<span />}\n        triggerClassName=\"hidden\"\n        historyKey=\"confirmDialog\"\n      >\n        {opts && (\n          <SharedConfirmBody\n            title={opts.title}\n            description={opts.description}\n            confirmText={\n              opts.confirmText ?? (opts.destructive ? \"Delete\" : \"Continue\")\n            }\n            cancelText={opts.cancelText}\n            destructive={opts.destructive}\n            onConfirm={() => settle(true)}\n            onCancel={() => settle(false)}\n          />\n        )}\n      </SharedFullscreenDialog>\n    </ConfirmContext.Provider>\n  )\n}\n\nexport function useConfirm() {\n  const confirm = useContext(ConfirmContext)\n  if (!confirm)\n    throw new Error(\"useConfirm must be used inside <ConfirmProvider>\")\n  return confirm\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

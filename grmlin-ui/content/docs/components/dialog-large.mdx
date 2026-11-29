@@ -1,0 +1,46 @@
+---
+title: Dialog Large
+description: "The wide Grmlin dialog for tables, multi-column forms and side-by-side detail. Full screen on phones. React, Base UI and Tailwind CSS, free to copy."
+---
+
+<ComponentPreview name="dialog-large-demo" />
+
+## Installation
+
+<CodeBlockCommand component="shared-fullscreen-dialog-large" />
+
+## Which dialog?
+
+| Dialog | Use it for | On a phone |
+| --- | --- | --- |
+| [Dialog Small](/docs/components/dialog) | A short message or a quick yes/no | A small box in the middle |
+| [Dialog Grmlin](/docs/components/dialog-grmlin) | **Almost everything**: forms, pickers, help, confirmations, the mobile menu | Full screen, the back button closes it |
+| [Dialog Large](/docs/components/dialog-large) | Wide content: tables, multi-column forms, side-by-side detail | Full screen, the back button closes it |
+
+Grmlin apps use **Dialog Grmlin** by default. Side sheets and drawers feel cramped on phones; a
+full-screen surface doesn't, and on desktop it becomes a normal centred box.
+
+## Usage
+
+The same props as [Dialog Grmlin](/docs/components/dialog-grmlin); give the body the large width.
+
+```tsx
+import { SharedDialogBody, SharedDialogHeading } from "@/components/ui/shared-dialog-layout";
+import { SharedFullscreenDialogLarge } from "@/components/ui/shared-fullscreen-dialog-large";
+
+<SharedFullscreenDialogLarge
+  open={open}
+  onOpenChange={setOpen}
+  trigger={<span>View team</span>}
+  triggerClassName={buttonVariants({ variant: "outline" })}
+  historyKey="team"
+>
+  <SharedDialogBody width="large">
+    <SharedDialogHeading title="Team" />
+    {/* a table, or columns */}
+  </SharedDialogBody>
+</SharedFullscreenDialogLarge>
+```
+
+Pick Dialog Grmlin unless the content really is wide: a single column of fields doesn't need the
+large box.

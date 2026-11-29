@@ -1,0 +1,1003 @@
+# tarmpro — agent rules
+
+These are traps to avoid, not a map of the codebase. For layout, naming, and
+architecture, read `project.md` and `tarmpro-architecture.md`. Rules below are
+the things you will get wrong without being told. Follow all of them.
+
+## Scope & discipline
+- **Australia only.** This app is built for AU: GST, ABN/ACN, AU states, cents,
+  Xero/MYOB export. Do NOT build a multi-country abstraction, per-region plugin
+  layer, or country-conditional seams. Supporting another country (NZ, UK, …) means
+  FORKING the project, not a runtime toggle. AU rules can be hard-coded directly.
+- **No "for now" code.** Ship clean, reliable, *complete* code now — never a
+  knowingly-incomplete stopgap deferred "until we have customers / in 6 months".
+  Equally, do NOT over-engineer ahead of a real need (no speculative tables,
+  abstractions, or 1:1 "details" splits). Done right = the simplest design that is
+  correct at target scale, with real extensions added when the need is actually real.
+
+## BANNED WORD: "timesheet"
+
+**The word "timesheet" is banned from this project.** Not deprecated — banned. It must
+never appear in code, comments, copy, i18n keys, table or column names, docs, or commit
+messages. `app/lib/vocabulary.test.ts` fails the build if it comes back.
+
+It is banned because a timesheet is a **payroll** artefact, and **we do not do payroll**.
+The word was used for two different records at once, and that conflation cost multiple
+debugging cycles. The two records are:
+
+| Say this | Means | Lives in | Money? |
+|---|---|---|---|
+| **attendance** | at work, or not | `attendance` | **no** |
+| **labour** | 3 hours on job #41 | `job_line_items` type=`labour` | **yes** |
+
+## BANNED WORD: "crew"
+
+**"Crew" (and "crews") is banned.** Same rule, same enforcement — `vocabulary.test.ts`
+fails the build. Matched as a WHOLE WORD, so "screw" in the trade libraries is fine.
+
+**A crew is not a thing this system has.** There is no crew table, no crew id, no crew
+membership. There are **staff**, and staff are **assigned to jobs**, one assignment at a
+time. The dispatcher holds who-works-with-who in their head and changes it daily — that
+is the flexibility the product is for, and naming it "crew" quietly invents a standing
+team that has to be kept in step with reality.
+
+**And it is usually one person.** Roughly 85% of jobs are a single staff member going
+out. Copy that says "the crew" describes the exception and reads wrong for the common
+case; UI built around a group makes the normal job look like a special one.
+
+| Instead of | Say |
+|---|---|
+| the crew / a crew | **the staff on the job**, or name them |
+| crew member | **staff member** |
+| field crew | **field staff** |
+| 3 crew | **3 assigned** |
+| no crew assigned | **nobody assigned** |
+
+Some businesses genuinely run standing teams. If that is ever built it gets its own
+noun, its own table, and its own decision — it does not get to arrive by vocabulary.
+
+## Attendance
+
+**At work, or not. That is the whole record.**
+
+It never touches a job. Not on the board, not in a dialog, not as a dot beside a name.
+Whether someone can be sent to a job is answered by `job_assignments` and `bookings`.
+
+Attendance is a day. Labour is a job. Nothing named "timesheet" sits between them,
+because nothing needs to. If you are reaching for the word, you mean one of the two
+above — pick it.
+
+**The word is gone from the database itself** (30 Jul 2026), so a fresh `db:schema`
+dump can no longer reintroduce it. The schema, the migrations and the RLS suite were
+all cleaned out at the same time.
+
+Two exemptions remain, and both are files that BAN the word:
+
+- **`.rules`** — this section.
+- **`app/lib/vocabulary.test.ts`** — the test has to name what it forbids.
+
+- **`zbox/competitor-research/`** — the one prefix. It describes ServiceM8's product,
+  where "Timesheets" is the literal name of one of their menu items; rewriting it would
+  make the competitive analysis wrong.
+
+Do not add exemptions. The test also fails on a **stale** exemption, so an allowlist
+entry cannot quietly hold the door open after its file is cleaned.
+
+## THE WEEK STARTS ON MONDAY. ALWAYS.
+
+**Monday is day 1. Every week in this app — grid, picker, day chips, reports, exports —
+starts on Monday and ends on Sunday. There is no setting, no locale exception, and no
+"but the library defaults to". If you are looking at a Sunday-first week anywhere, it is
+a bug you are about to fix, not a preference.**
+
+ISO 8601 has said so since 1988, which is why every European and corporate calendar does
+it. **This is a WORK app, and a working week starts Monday** — the Sunday-first
+convention is a religious/US calendar habit and has nothing to do with when anybody's job
+starts. tarmpro is neither.
+
+It matters because a scheduling app that draws the week wrong sends people to site on the
+wrong day, and because it is **invisible to typecheck, lint and tests** — the grid still
+renders, still looks tidy, and is simply seven columns out of step with what the
+dispatcher means.
+
+**It comes back through third-party defaults, so check every one.** The bug has landed
+here twice already, both times from a library's own idea of a week, never from anyone
+deciding it:
+
+| Where | What went wrong | The fix, which must stay |
+|---|---|---|
+| `ui/calendar.tsx` (to 26 Jul 2026) | shadcn ships a bare `locale,` prop, so react-day-picker fell back to its own `en-US` (`weekStartsOn: 0`) — every date field in the app drew Sunday-first | `locale = enAU` from `react-day-picker/locale`. Re-add after `shadcn add --overwrite calendar` |
+| `RRULE_DAYS` (to 3 Aug 2026) | the array was Sunday-first and is rendered straight into the recurrence day circles, so that row started on Sunday while the grid behind it started on Monday | array is Monday-first; it is UI order, not a spec order |
+
+The authorities, and there are only these:
+
+- `WEEK_STARTS_ON = 1` in `domains/dispatch/calendar-helpers.ts` — the calendar grid.
+- `locale = enAU` in `ui/calendar.tsx` — every date picker.
+- `RRULE_DAYS` in `domains/dispatch/calendar-recurrence-rule.ts` — the recurrence chips.
+
+**Never index a day array by `Date.getDay()`** (0 = Sunday). Carry the day as a name or an
+RFC token, never as a position — a Monday-first array read with a `getDay()` index is off
+by one for six days a week and correct on Sunday, which is the worst possible failure
+shape. `startOfZonedWeek` does the conversion in one place: `(weekday - WEEK_STARTS_ON + 7) % 7`.
+
+Guarded by `app/domains/dispatch/week-start.test.ts`, which greps the source — because on
+a correctly-built app the wrong code still produces a plausible-looking calendar.
+
+## Security (RLS) — highest priority
+- NEVER modify, weaken, or drop an RLS policy to make a query return rows. An
+  empty result is almost always a MISSING SESSION or a missing grant/permission,
+  NOT a policy bug. Diagnose the session first. Loosening a policy can breach the
+  tenant boundary between businesses — treat it as a production incident, not a fix.
+- NEVER add a policy that exposes rows across businesses. Every table is
+  tenant-scoped by `business_id`. Cross-tenant leakage is the worst possible bug.
+- Helper functions `user_businesses()`, `is_owner()`, `has_permission()` are
+  `security definer` ON PURPOSE (they bypass RLS internally to prevent policy
+  recursion). Do not "fix" that, do not remove `security definer`, do not make
+  them `security invoker`.
+
+### EXECUTE grants on functions — audited 30 Jul 2026, do not re-litigate
+
+`PUBLIC` and `anon` hold EXECUTE on **nothing**. `authenticated` holds it on
+**exactly 24** functions and nothing else. Default privileges are revoked, so a
+new function is closed until it is granted deliberately.
+
+The 24 are the only ones that need it, and each for a reason:
+
+- **RLS helpers** — a policy expression is evaluated as the CALLER, so revoking
+  these turns every policy into a permission error and the app goes blank.
+- **Business RPCs** the app calls — each checks the caller's permission internally.
+- **`gen_doc_token`** (a column default on `quotes.public_id`) and
+  **`line_gst_split`** (inside the `quote_item_amounts` view) — both evaluate as
+  the inserting/querying user, not as a definer. Easy to miss: they are called by
+  neither the app nor a policy.
+
+**Trigger functions are granted to nobody.** Triggers fire as part of the write;
+they do not go through EXECUTE. If a client can POST to `/rest/v1/rpc/audit_*`,
+that is a bug.
+
+**Supabase's linter will keep reporting ~18 `SECURITY DEFINER` functions as
+callable by `authenticated`. That is intentional and is not a finding.** Every
+app built on RPCs produces it. Do not chase it to zero — doing so breaks the app.
+
+**The grant is NOT the control. The check inside the function is.** A
+`security definer` function bypasses RLS, so one that accepts a `business_id` and
+trusts it leaks across tenants no matter who holds EXECUTE. Every such function
+was audited on 30 Jul 2026: 16 checked the caller, `staff_accounts` gated in its
+WHERE clause, and `staff_in_business` / `candidate_in_business` had no check at
+all (a membership oracle) — both fixed with
+`and p_business_id in (select user_businesses())`.
+
+**All three are now asserted in `rls_verification.sql`**, and the assertions were
+proven to fail when the check is removed. **Any new `security definer` function
+that takes an id MUST check the caller, and MUST get an assertion.**
+
+**Before production (not done):** the 5 helpers used only inside policies
+(`user_businesses`, `is_assigned_to_job`, `staff_in_business`,
+`shares_business_with`, `candidate_in_business`) can move to a `private` schema —
+PostgREST exposes only `public`, so they would leave the API entirely while
+policies keep working. `is_owner` and `has_permission` must stay: the app calls
+them directly.
+- When adding ANY new table: it gets `business_id`, `enable row level security`,
+  at least one policy, and a `grant` to `authenticated` — all in the SAME
+  migration. A table with RLS on and no policy returns nothing; that's intended,
+  not broken.
+- After ANY schema or policy change, run the RLS suite:
+  `psql "$CONN" -v ON_ERROR_STOP=1 -f supabase/tests/rls_verification.sql`
+  (it rolls back — zero trace). Every check must PASS. Extend it when you add
+  a new security rule; a rule without a failing-path test WILL regress silently.
+
+## Schema changes — ONE MIGRATION PER TABLE (amended 31 Jul 2026)
+
+**One migration file = one table, and the file describes that table's CURRENT STATE.**
+There is no ALTER-as-history in this repo and there must not be one — every file reads
+as "here is what this table IS", not "here is what changed on some Tuesday".
+
+**In DEV, the workflow is: edit the database directly with `psql`, then REGENERATE the
+table's migration file to match, then reseed so the data stays clean.** Editing a
+migration file does not change the database, and `db push` only runs versions absent
+from `supabase_migrations.schema_migrations` — so the file is a description that has to
+be brought back into line by hand after a direct change.
+
+This REPLACES the previous "never edit an already-applied migration, write a new one
+that alters it" rule, which contradicted the one-file-per-table invariant that all 31
+migrations actually follow. The dev's call, 31 Jul 2026: *"one migration per table. and
+we are in dev right now so I allow you to edit the table then reseed so we stay clean.
+not in production right now."*
+
+⚠ **THE "NOT IN PRODUCTION" CLAUSE IS THE WHOLE LICENCE.** The moment there is real
+customer data, editing a table in place stops being free and this rule needs revisiting
+— an ALTER path becomes necessary because a regenerated file cannot migrate data that
+already exists. Do not let this rule outlive the condition it was granted under.
+
+- NEVER change the database via the Supabase dashboard/UI — `psql` or a migration only,
+  so the change is reproducible and lands in a file.
+- After ANY direct change: regenerate the file, re-run the RLS suite, and diff the live
+  objects against the file before believing they match.
+- Do not write to tables an existing migration owns from app code as a schema
+  workaround. If the shape is wrong, fix the table and the file.
+
+## Money
+- Money is ALWAYS integer cents (`bigint` in PG, `number` in TS). NEVER float,
+  NEVER `parseFloat` on money. Column names end in `_cents`. Divide by 100 only
+  at display time; never store the divided value.
+- **The ONE exception — unit RATES may be `numeric(18,2)` in cents.** A per-unit
+  rate is not a money amount, it is a price *per something*, and trade pricing is
+  genuinely sub-cent: cable at $1.8755/m. `numeric(18,2)` **in cents** == Xero's
+  4dp of a dollar (187.55c = $1.8755) and is what `unit_amount_cents` /
+  `unit_cost_cents` use. This is exact decimal, NOT float — no rounding error.
+  **Every DERIVED total stays `bigint` whole cents** (`line_amount_cents`,
+  `tax_amount_cents`, `sub_total_cents`, `total_cents`, …) — Xero's own rule:
+  *"All summary values such as Total, LineAmount etc will remain at two decimal
+  places only."* Round ONCE, at the cent, after the multiply; never round a rate
+  and never round a rounded figure. `float`/`decimal` remain banned everywhere,
+  and `round()` must always be given `::numeric` — `round(double precision)` is
+  banker's rounding, which is NOT the ATO convention. See
+  `zbox/tarmpro/tarmpro-xero-alignment.md`.
+- Currency is a decorative label (`currency_code` on the business). Do not build
+  currency conversion or multi-currency math — out of scope.
+- The money DOMAIN is **quote → invoice → payment**. There is **no pre-quote costing
+  document** — the quote line carries BOTH cost (`unit_cost_cents` /
+  `line_cost_cents`) and charge (`unit_amount_cents` / `line_amount_cents`), so the
+  cost buildup lives on the quote and is simply not shown to the customer. That
+  domain was deleted deliberately; do not reintroduce it as an entity, table,
+  permission key, route, menu item or component — in any wording.
+  Traps: **one invoice = one full payment** (there is NO per-invoice
+  partial-balance status — never add one); **the Job is the spine, not money** —
+  every money record carries `job_id` (a cross-domain reference to the standalone
+  Jobs domain; money never OWNS the job); issued/paid/closed are **irreversible
+  seals**; the ATO checks fire IN the issue transaction.
+  The accounting-document layer is modelled field-for-field on **Xero** —
+  `zbox/tarmpro/tarmpro-xero-alignment.md`. The AU legal rules (valid tax invoice,
+  GST rounding, void-not-delete) are `zbox/tarmpro/tarmpro-ato-research.md`.
+  **Build order: quotes to 100% first, then invoices.**
+- **The accounting boundary — never drift off this.** tarmpro is the system of
+  record UNDER accounting: we own **source records** (job costs, attendance,
+  purchases, invoices, payments) + the **management P&L** (a *view*: Σ charge − Σ cost
+  by `job_id`). We **bridge/export** clean data to the general ledger (Xero/MYOB CSV).
+  We NEVER build double-entry bookkeeping, BAS, trial balance, or statutory financials —
+  that is the accountant's ledger, not ours. Integrity = immutable sealed source records
+  + `job_id` aggregation, not debits=credits. Full model: `data-model.md`.
+
+## Data access — the seam
+- **An RPC with OPTIONAL params must build its args in an ANNOTATED variable**, never
+  inline and never via `...(x ? { p_x: x } : {})`:
+  ```ts
+  const args: Database["public"]["Functions"]["my_fn"]["Args"] = { p_a: a, p_b: b }
+  await supabase.rpc("my_fn", args)
+  ```
+  `rpc()` is typed `Args extends Schema['Functions'][Fn]['Args'] = never`, so Args is
+  INFERRED from the argument. Inference uses assignability, not excess-property checking,
+  so with every optional param satisfiable by omission a **misspelled key compiles clean**
+  and fails at runtime as a PostgREST "function does not exist". An explicit annotation
+  turns excess-property checking back on. Verified both ways with a deliberate typo.
+  RPCs whose params are all REQUIRED are safe inline — a typo drops a required key, which
+  assignability catches. Today `create_business_with_owner` is the only one with optional
+  params; check before adding another.
+- Components NEVER import or call `supabase` directly. UI → `domains/<name>/service.ts`
+  → `domains/<name>/repository.ts` → supabase. Keep raw queries in repository.ts,
+  logic in service.ts.
+- Do not re-check tenancy/permissions in the client to "be safe" — RLS is the
+  enforcer. Client checks (`is_owner`, `has_permission` via rpc) are for HIDING UI
+  only, never for security.
+- BUT: "what RLS lets me see" ≠ "my row". An owner's `select * from staff` returns
+  the WHOLE team. To read your own row (e.g. `person_role`) you MUST filter by
+  `user_id` — see `getMyRole()`. That is row selection, not a security re-check;
+  don't delete it as a redundant filter.
+- Auth: only `domains/auth/repository.ts` calls `supabase.auth.*`. Session state
+  comes from `useSession()` (one `SessionProvider` in root.tsx) — never call
+  `getSession()` ad hoc in a component. `routes/protected.tsx` is a UX gate, not
+  a security boundary.
+
+## Data retrieval — keep reads light (aim: pull less, pull later)
+- Default to the SMALLEST read that serves the screen. Don't fetch what you won't
+  show; widen only on the user's action (Load-more / a bigger window / a filter).
+- Know the difference before you claim a win: the shared `DataTable` paginates
+  CLIENT-SIDE (fetches all rows, slices in the browser), so a small default page
+  size (5) trims what's DRAWN, NOT what's fetched. It's a render win, not a
+  retrieval win — never conflate the two when reasoning about load.
+- For datasets that GROW without bound (action logs, activity, and any list that
+  scales with a busy business), paginate SERVER-SIDE in repository.ts with
+  `.range()` / `.limit()` + Load-more — never fetch-all-then-slice. This is the
+  real lever for retrieval; reach for it when a list can get large, not just when
+  it already hurts.
+- Time-series / logs read a bounded WINDOW that counts back from today, capped
+  (the action log's cap is 12 months). Default to a SMALL first page (10) and the
+  narrowest sensible window; let the user widen.
+- Prefer selecting the columns you actually render over `select("*")` on wide or
+  joined rows (see the money bill-to reads). Fewer columns = lighter payload.
+- Nice-to-have side data (e.g. account email/last-sign-in) is best-effort: fetch
+  it guarded so a failure or a heavy lookup never blocks or fails the main page.
+
+## The resource trio + snapshots (when building later migrations)
+- Each resource = home + `job_<resource>_use` (jobs group) + cost-stream. Never
+  collapse "the thing" and "the use of the thing" into one table.
+- `job_id` on every `job_*_use` table is NULLABLE despite the name. Do not make it
+  NOT NULL.
+- Money/rate/price is SNAPSHOTTED onto the use-row at insert time (copied from the
+  current reference row). NEVER compute historical cost live from current reference
+  data — that silently rewrites sealed jobs. Snapshot columns are the frozen record.
+- Snapshot columns are TRIGGER-PROTECTED: supplying an explicit price/rate or
+  editing one after insert is owner-or-`edit_rates` only — for BOTH labour and
+  materials (025); `auth.uid() IS NULL` (direct SQL / service role)
+  keeps the override for seeds/imports. Do not weaken these triggers to "fix" an
+  insert that fails — omit the money columns instead and let the snapshot fill them.
+- Reference data (prices, rates) is VERSIONED: a change is a NEW row + stamping
+  `effective_to` on the old one. NEVER UPDATE a price/rate in place. `effective_to
+  IS NULL` = current.
+- A completed/locked job (`is_locked`) is READ-ONLY. Never write policies or code
+  that mutate a locked job or its child rows.
+
+## Access model
+- `person_role` has exactly two values: `owner`, `employee`. Fine-grained access is
+  the permissions layer (`permissions` / `staff_permissions` / presets), not new
+  role values. Do not add role values to solve an access problem — add/grant a
+  permission instead.
+- Owner-only actions (delete business, wipe) check `is_owner()` directly and are
+  NEVER grantable permissions. Everything reversible (incl. billing) IS a permission.
+- Businesses are created ONLY via `create_business_with_owner()` (RPC). Do not add
+  an insert policy on `businesses` — a raw insert can't attach an owner and only
+  creates orphan rows.
+- Attendance: a worker touches their OWN rows only while `status='pending'` and can
+  never set approval columns. `edit_jobs` does NOT read or write other people's
+  labour rows — that's wage data (owner / `see_financials` / `approve_attendance`).
+  Don't "fix" a labour query for an edit_jobs user by widening these policies.
+
+## Permissions protocol (full doc: zbox/tarmpro/tarmpro-permissions.md)
+- TWO SIDES: permission keys gate the office/management side ONLY. The work side
+  (my jobs, my attendance) is gated by assignment and never needs a key — Standard
+  access (zero keys) must always cover the whole work side, or the free tier breaks.
+- One `view_X` / `manage_X` pair per sub-domain page (per domain if no sub-domains).
+  Money is split per sub-domain: quotes / invoices (payments ride with invoices —
+  no pair of their own). Never add a coarse whole-domain money key back.
+- Deletes are CRITICAL by default: any new destructive permission is `is_critical`.
+  Critical keys are stamped like any other and grantable to as many people as the
+  owner wants (NO single-holder pin; `responsible_staff_id` is gone). The
+  GRANT-GUARD has TWO layers: `edit_roles` (or owner) is needed to grant ANY key at
+  all; a CRITICAL key additionally needs the owner or a current holder of that exact
+  key. Enforced on EVERY path (`staff_permissions_write` RLS `with check`, the
+  `set_staff_grants` RPC — a true diff, so only genuinely-NEW critical grants hit the
+  guard — AND the `invite-staff` edge function, which re-checks it because the
+  service role bypasses RLS).
+- PAIRING RULE: if a domain's documents embed another domain's data, any role
+  granting the first also grants read on the second (money → customers, forever).
+  This is a role-bundle rule — NEVER widen an RLS policy to achieve it.
+- **PERMISSIONS ARE ASSIGNED TO A STAFF MEMBER.** Never to a role, never across
+  many staff. Every grant is one `staff_permissions.permission_key` row pointing at
+  ONE person. A role (`role_presets`) is only a NAMED BUNDLE used to *seed* those
+  keys, plus a display label (`staff.role_label`) — a template, not a wire.
+  Assigning a role COPIES its keys onto that one person. There is NO live link
+  (`staff_permissions.preset_id` does not exist), so editing or deleting a role
+  changes NOBODY already stamped and never propagates to anyone else.
+  `has_permission()` resolves direct keys on the person only. "Give all the foremen
+  X" is a per-person loop **by design** — never build background propagation.
+- New permission = ONE change: seed key + RLS policies + role templates (TS module)
+  + tarmpro-permissions.md + rls_verification.sql extended and green. Never seed a
+  key before its surface exists.
+
+## Stack specifics
+- Path alias is `~/*` → `app/*`. NEVER use `@/*`.
+- Package manager is npm. Use `npm`/`npx`, not bun/pnpm/yarn.
+- React Router 7 SPA mode (`ssr: false`). No loaders/actions that assume a server;
+  data fetching is client-side through the domain services. Do not re-enable SSR.
+- Component file names: `{prefix}-{noun}-{does}.tsx` — prefix MIRRORS the folder path,
+  `{does}` = what it does (table/list/form/dialog/editor/…) and is MANDATORY + explicit
+  (a reader must know the file's job from its name). Container domains nest:
+  `app/components/{container}/{subdomain}/` (e.g. `admin/staff/admin-staff-dialog-invite.tsx`).
+  Full rule: `tarmpro-architecture.md` → "Code structure & naming".
+- The domain entity is **`customer`** — NEVER "client". A person/business you do work for
+  is always a customer (table `customers`, everywhere in our code + prose). "Client" is
+  reserved for the tooling's own vocabulary and must never be renamed or borrowed for our
+  domain: the Supabase client / `createClient`, React client-side rendering, the
+  `x-client-info` CORS header, `vite/client` types, DOM `clientX`/`clientWidth`. If it's
+  ours, it's "customer"; if it's the library's, leave its "client" exactly as the package
+  named it.
+- Never commit `.env`. Browser env vars are `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`;
+  `SUPABASE_DB_PASSWORD` is CLI-only. NEVER give a secret a `VITE_` prefix — Vite
+  bundles every `VITE_*` var into the public client bundle.
+
+## Domain boundary
+- Each domain owns its table(s) and is the ONLY code allowed to query them
+  directly (via its own `repository.ts`). Other domains call the owning domain's
+  exposed `service.ts` functions — never raw supabase calls against a table they
+  don't own.
+- The one deliberate exception is a future `reports` domain, which reads across
+  domains via their exposed functions, never via direct table access.
+
+## Component structure
+- Presentational components (`app/components/<domain>/ui/*`) take data via props
+  ONLY — no mock data, no business logic baked in, no direct supabase calls.
+- Structural/shell components (`app/components/<domain>/layout/*`) compose the
+  presentational pieces and own layout, not data.
+- Routes own data wiring (call domain services); components never change when the
+  data source changes.
+- Container components (`app/components/<domain>/container/*`) are the DELIBERATE
+  exception: a stateful component that owns its OWN fetching (calls domain
+  services) + local state. Reach for it ONLY when props-only is genuinely worse —
+  a load/save dialog reused by several routes (lifting to `ui/` would copy the
+  same wiring into each route), or a lazy-on-open popover (props would force
+  eager-loading every row). Default is still `ui/`; `container/` is not a dumping
+  ground for "components that fetch." Examples:
+  `admin/staff/admin-staff-dialog-grants` (shared grants dialog),
+  `admin/staff/admin-staff-snapshot` (lazy quick-look).
+
+## Dialogs — TWO COLUMNS IS THE CEILING
+**No dialog goes past 2 columns.** Not `grid-cols-3`, not `sm:grid-cols-3`. A third
+column needs a reason argued out loud, and there is almost never one — call it a 99%
+rule and treat the 1% as something to raise, not to assume.
+
+**Why it is a rule and not a preference: the failure is SILENT.** A control is not just
+its text box. `TimePickerCal15MinSnap` / `TimePickerClocking` spend ~80px on their `+`
+and `−` buttons before a character is drawn, and `Input` carries `min-w-0` so it must be
+allowed to shrink. Put three of those across a dialog body and the input collapses
+*behind its own padding* and renders nothing at all — no error, no overflow, and every
+gate stays green because none of them can see a width.
+
+That shipped twice:
+
+| Where | Body | Per column | Input left |
+|---|---|---|---|
+| quick-create card | 316px | 100px | **20px** — showed no time, on every device |
+| booking dialog `sm:grid-cols-3` | 400px (`max-w-md`) | 128px | **48px** — broken from a tablet up |
+
+**The shape that works:** a full-width row for the single field (date, repeat, note),
+then a 2-column row for the pair that belongs together (start · end). Stack, don't
+squeeze — vertical space is cheap in a dialog and horizontal space is not.
+
+**And let the shared shell decide the box.** `shared-fullscreen-dialog.tsx` (standard)
+is the default; `shared-fullscreen-dialog-large.tsx` is for genuinely wide, multi-column
+flows. Do not re-decide the width at the call site — no `max-w-*` on the popup, no size
+classes. A dispatcher moving between dialogs should meet one room, not a per-screen
+opinion.
+
+## The two shells (sidebar = default, header = B)
+Files live in `app/components/shell/` — `shell` is the base design/layout, distinct from the
+back-office *business* domain (which is why `office` was renamed away).
+- Both implement `ShellProps` (`components/shell/types.ts`). Routes import
+  ONLY `shell-adaptive.tsx`, which picks one from `usePreferences()` (sidebar default /
+  header) and drops to the phone-style mobile shell below `lg`.
+  Never import a shell variant directly from a route.
+- DRIFT TEST: if a JSX element appears in BOTH `shell-sidebar.tsx` and
+  `shell-header.tsx`, it belongs in a shared shell component (files are flat in `shell/`,
+  no `ui/` subfolder). The layout files own arrangement and nothing else — no `<Avatar>`,
+  no `<img>`, no raw nav markup.
+- ONE nav tree (`app/lib/navigation.ts`). A `NavGroup` is a header tab AND a
+  sidebar rail icon (hence `title` + `icon`). Add a route once; both shells
+  update. Items with no `to` render disabled with a "soon" badge — give an item
+  its `to` in the same change that adds its route, never `href="#"`.
+- Mobile chrome (`shell-bar-bottom.tsx` / `shell-mobile.tsx`) is SHARED. On a phone there is
+  no sidebar-vs-header distinction; don't fork it.
+
+## Global systems
+- Feedback: `useToast()` (from `ToastProvider` in root.tsx). TWO shapes, one system:
+  - `toast("Saved")` / `toast("msg", "error")` — a SMALL badge-sized pill, top-centre,
+    auto-dismiss, fixed ~180×28 and truncates. Still the default. Keep messages short,
+    and don't reach for a big card toast.
+  - `toastUndo("Event moved", "Undo", fn)` — the ACTION variant (added 31 Jul 2026).
+    Wider, lives 8s instead of 3s, carries exactly one reversing action.
+    **Use it ONLY where the action can genuinely be taken back** — an Undo that fails is
+    worse than no Undo. It exists because the calendar auto-saves a drag with no
+    confirmation step, and an instant write is only safe if the last one can be undone.
+    No second action, no stacking, no card. If there is nothing to undo, use `toast()`.
+  Both stay TOP-centre: on a phone the mobile shell owns the bottom edge
+  (`ShellBarBottom` is fixed there), so a bottom snackbar would sit on the nav.
+- Long-form / rich content uses Tailwind Typography (`prose`). The plugin is
+  loaded in app.css via `@plugin "@tailwindcss/typography"` (Tailwind v4 loads
+  plugins from CSS, not a config file).
+
+## Theme / preferences
+- `app/lib/preferences.ts` is the single source of truth for what lands on
+  `<html>`. The runtime hook AND the pre-hydration `<head>` script both go
+  through it — change a class name in one place only, or you get a flash.
+- Theme classes go on `<html>`, NEVER `<body>`: `app/styles/themes/*.css` compile
+  to `.theme-blue:root { … }`, and `:root` only matches the html element.
+- Only `usePreferences()` touches localStorage or mutates `<html>` classes.
+  Components read `preferences` and call `setPreference`.
+- Appearance + shell choice are DEVICE preferences (localStorage), not business
+  data. A business-wide default would be a `businesses` column + migration, read
+  as the initial value.
+- Preferences are: mode, colour, radius, shell, backgroundDoodle. To add
+  one: extend `Preferences` + `DEFAULT_PREFERENCES`, validate it in
+  `readStoredPreferences`, apply it in `applyPreferences` AND the init script
+  (both, or you get a flash), and add a control to `settings-form-appearance`.
+- Shell surfaces use the `--shell-chrome / --shell-panel / --shell-main` tokens
+  (app.css), NOT hardcoded backgrounds. `.doodle` retints all three from one
+  place. Any new shell surface must use a token, or the doodle won't reach it.
+- Corner roundness for the WHOLE theme flows from ONE variable, `--radius`. The
+  shadcn scale (`--radius-sm…4xl` in @theme) is all `calc(var(--radius) * n)` and
+  every component reads it, so the "Corners" setting just sets `--radius` inline
+  on `<html>` (`radius` preference → `RADIUS_VALUES`). Don't hardcode a radius on
+  a component and don't add per-component overrides — change `--radius`, or the
+  RADIUS_VALUES map, nothing else.
+- The background doodle (`shared-global-bg`) is line-art on transparent, so it
+  adapts to light/dark via `dark:`. Content stays on near-opaque cards
+  (`--shell-*` at ~86% under `.doodle`); the FULL doodle shows only in
+  transparent gutters. Never let text sit on the raw doodle.
+- The brand is `shared/shared-brand-logo` (real logo assets), variant full/icon.
+  `shell-brand-mark` wraps it. Don't reintroduce the ZapIcon placeholder.
+- Geist is loaded by `import "@fontsource-variable/geist"` in root.tsx — the CSS
+  names it but that import is what actually loads the @font-face.
+
+## Shadcn blocks pasted from the web — always strip these before use
+- They ship a FOREIGN BRAND (Shadcnblocks logo, "Acme Inc.", "John Doe") and hotlink
+  images from CloudFront. Replace with our own mark/initials; never hotlink.
+- They contain DEAD UI: `href="#"` links, buttons for OAuth providers we haven't
+  enabled, search boxes wired to nothing. Delete it or render it disabled — a control
+  that does nothing is worse than an absent one.
+- They are PRESENTATIONAL ONLY once pasted. Split into `<domain>/ui/*` (props) and
+  `<domain>/layout/*` (composition), rename to `{prefix}-{noun}-{does}.tsx`,
+  and move data fetching into the route.
+- They may not even compile against OUR Base UI primitives. Render the thing before
+  trusting it — typecheck passing is not the same as the component opening.
+
+## Base UI menus — `DropdownMenuLabel` needs a Group
+- `<DropdownMenuLabel>` (and other group parts) MUST be wrapped in
+  `<DropdownMenuGroup>`. Bare, it throws "Base UI: MenuGroupContext is missing" the
+  moment the menu opens — and tsc will NOT catch it. See `shell-menu-user.tsx`.
+
+## Base UI vs Radix — pasted blocks are usually Radix
+- We use Base UI. Composition is the `render` prop, NOT `asChild`.
+  `<TooltipTrigger render={<Button />}>` — not `<TooltipTrigger asChild>`.
+- `TooltipProvider` takes `delay`, not Radix's `delayDuration` (ours defaults to 0).
+- A `render={<Button/>}` overwrites the primitive's `data-slot`, so don't select
+  triggers by `[data-slot="…-trigger"]` in tests; use the accessible role/name.
+
+## Base UI <Select> — two gotchas, every time (`~/components/ui/select.tsx`)
+- `onValueChange` can fire with `null`. Signature is `(value: string | null, ...) => void`.
+  Passing a bare setState is a type error. Always guard:
+  `onValueChange={(v) => v && update(...)}`.
+- `<SelectValue />` renders the raw `value`, NOT the matching `<SelectItem>`
+  label. When id ≠ label (e.g. `in_person` vs "In Person"), map it inside
+  `SelectValue` children. Skip only when the id already IS the label (e.g. "9"/"18").
+- NEVER change a Select `value` to match display text — the value must match the
+  DB CHECK constraint. Map to a label in the UI, never rename the value.
+
+## Native form controls — dates and radios are NOT ours to hand to the browser
+- **Dates: `~/components/ui/date-picker.tsx`, never `<Input type="date">`.** The native
+  control draws its month grid in the DEVICE's locale, so a US-set laptop gets a
+  Sunday-first week and `MM/DD/YYYY` — the same class of bug as the `ui/calendar.tsx`
+  `en-US` fallback above, and worse here because this is a scheduling app. `DatePicker`
+  wraps our `Calendar`, which pins `enAU`. Value in/out is `YYYY-MM-DD` either way, so
+  the swap needs no data change. Pass `aria-label` where no visible `<Label htmlFor>`
+  points at it — the trigger's accessible name is otherwise just the date itself.
+- **Radios: `RadioGroup` / `RadioGroupItem`, never `<input type="radio">`.** A native
+  radio styled with `accent-primary` is a browser-painted widget: different on every OS,
+  no dark-mode surface, no `--ring` focus ring, deaf to the accent setting. Base UI also
+  gives the roving tabindex; hand-writing `role="radiogroup"` around native inputs (as
+  three dispatch dialogs did) reimplements the container and skips the keyboard part.
+- **SCHEDULED TIME SNAPS. RECORDED TIME DOES NOT. They are two different components and
+  choosing wrong is invisible on screen:**
+  - `ui/time-picker-cal-15min-snap.tsx` — **calendar job booking events only.** Snaps to
+    `SLOT_MINUTES`. The reason is bandwidth, not taste: the notification sender runs every
+    15 minutes (`REMINDER_GRANULARITY_MINUTES`, migration 033) because a tick a minute is
+    1,440 wake-ups a day against an almost-always-empty queue. The sender's tick is the
+    real resolution of anything scheduled, so a 09:07 booking promises precision the
+    system cannot deliver.
+  - `ui/time-picker-clocking.tsx` — **clock on / clock off, and any correction to them.
+    TO THE MINUTE, always.** This is a record of what happened, no notification is
+    scheduled off it, and rounding it edits a person's day in the table that feeds their
+    pay and that `jobs_action_log` audits. Nobody knocks off on a quarter hour.
+  - Never add a `step` prop to reunify them. That is exactly how the bug happened: one
+    component with a default, and clock times silently inherited the booking grid.
+- **Times: one of the two above, never `<Input type="time">`.** Both wrap `TimePickerBase`
+  in `ui/time-picker.tsx` (don't import that at a call site). ONE control on every device —
+  `[ 9:30 ][ + ][ − ]` — no platform branch:
+  - Type it (`9`, `930`, `0930`, `9.30`, `9pm`, `21:30` all parse), or press + / −, or use
+    ↑↓ on a keyboard.
+  - The native control was used on touch and is GONE deliberately: each platform draws a
+    different widget, only ours is testable, and the switch (`pointer: coarse`) guessed at
+    HARDWARE — a touchscreen laptop got the phone control at a desk.
+  - The thumb target is the BUTTONS, not the platform: full field height, side by side,
+    plus `extend-touch-target` from the Button base. Don't shrink them back to chevrons.
+- **The teach line under a time field is not decoration — keep it.** It shows both clocks,
+  `7:30am / 07:30`, so a 12-hour reader and a 24-hour reader use the same field without
+  translating. (It began as a fix for `<input type="time">` rendering in the DEVICE's
+  format with no override — spec: "the user's preferred presentation"; whatwg/html#6698 is
+  still open with no implementer interest. The native control is gone; the teach line
+  outlived it because being readable on both clocks was always the point.)
+  Never "simplify" it to one clock.
+- **Snapping belongs in code, not on `step`.** `step` only constrains a browser's picker;
+  an invalid typed value still fires `onChange`. `snapToStep()` in `ui/time-picker.tsx` is
+  the one implementation (it was duplicated in two dispatch dialogs before that component
+  existed). Rounds to NEAREST and never rolls past midnight.
+- A wall-clock instant is a `DatePicker` beside one of the two time pickers, not
+  `<input type="datetime-local">`. See `dispatch-staff-logs-dialog.tsx` → `DateTimeField`
+  (which pairs it with the CLOCKING one, because a logged session is recorded time).
+- `ui/input.tsx` strips the browser's clock/calendar indicator button for every temporal
+  input type, so don't repeat those classes at a call site.
+- Putting a `DatePicker` (or any popover trigger) INSIDE a `<label>` misfires: the click
+  bubbles to the label and re-triggers the control it is labelling. Make it a sibling.
+
+## Settings area
+- `routes/settings.tsx` is a nested layout INSIDE the office shell, with its own
+  sub-nav. Child pages live in `routes/settings/*.tsx` and render content only.
+- Components: `components/settings/{ui,layout}` — `settings-form-*`,
+  `settings-nav-sidebar`, `settings-section-content`, `settings-dialog-*`.
+- Settings does NOT own tables. Reads/writes go through the OWNING domain's
+  service (`tenancy` for businesses/profiles/staff, `auth` for credentials).
+- `usePermissions()` (from `PermissionsProvider` in `protected.tsx`) tells the UI
+  what a person can act on: `isOwner` and `can(key)`. Use it to TEACH, not to hide
+  — leave gated actions visible and open the shared "access not granted" dialog on
+  click (see the Tidy-UI rule). Either way it is UI ONLY — RLS rejects the write
+  regardless, so never gate a write on it. `can()` mirrors `has_permission()`: an
+  owner short-circuits to true for every key.
+- A gated page that someone reaches by URL shows a plain "you need X" notice.
+  Never 404 and never silently render an empty form.
+- **Colleagues' names are NOT readable client-side.** `profiles_select` is
+  `id = auth.uid()`, so even an owner only sees their own profile row. Any staff
+  list must say so honestly rather than invent a placeholder name.
+- Deleting a business is owner-only, cascades through SEALED jobs, and requires
+  typing the business name exactly. That typed check is UX; `businesses_delete =
+  is_owner(id)` is the guard. Never soften the dialog's wording — it is the only
+  warning before a legal record is destroyed.
+
+## Plugins + labels
+- `business_features` rows may not exist for a business — a missing row is OFF.
+  Writes are an UPSERT on `(business_id, feature_key)`, never an UPDATE.
+- Turning a plugin off HIDES data, never deletes it. Say so in the UI; a tradie's
+  instinct is that "off" means "gone".
+- A plugin whose tables/UI don't exist yet renders disabled — enabling it would
+  light up nothing.
+- Deleting a label detaches it from jobs (`ON DELETE SET NULL` / cascade on
+  `job_tags`); job history is untouched. Unique `(business_id, kind, name)` —
+  catch `23505` and say "already exists", never surface the raw code.
+
+## Currency
+- `currency_code` is a DECORATIVE LABEL. Editing it re-labels existing money and
+  converts nothing — that is intended. `minor_unit` stays 100 (all target markets).
+- `app/lib/currency.ts` owns the list and `formatCents()`, the ONLY place money is
+  divided by 100. Never `parseFloat` money, never store the divided value.
+
+## Dates
+- A date-only value (`YYYY-MM-DD` — a Postgres `date`, no time/zone) is a LOCAL
+  calendar day. NEVER `new Date("2026-07-12")`: that parses as UTC midnight, which
+  renders as the day BEFORE in a negative-UTC timezone (US/CA — both currency
+  targets). Use `app/lib/dates.ts` (`parseDateOnly` / `formatDateOnly` /
+  `daysUntilDate`), which builds a local Date from the parts. Full timestamps
+  (with a time component, e.g. `created_at`) are fine to pass to the native parser.
+
+## Formatting locale — records are ALWAYS en-AU
+- **Every record date and money value formats as `en-AU`, never the user's language
+  and never the device's.** Use `AU_LOCALE` from `app/lib/dates.ts` as the first
+  argument to any `toLocaleDateString` / `toLocaleTimeString` / `toLocaleString`.
+  **NEVER pass `undefined`** — that means "whatever the device is set to".
+- This is a CORRECTNESS rule, not a style one, and the bug is invisible on an
+  Australian machine: on a US-configured phone `undefined` renders 9 January 2026 as
+  **1/9/2026** (an Australian reads that as 1 September) and prints **A$1,234.50**
+  instead of **$1,234.50**. A German device gives **1.234,50**. On an attendance record,
+  invoice or job schedule that is a wrong record, not a cosmetic difference.
+- **The UI language changes WORDS ONLY.** tarmpro is an Australian business system —
+  dates, money and the ABN/GST/BAS/ATO vocabulary all belong to an ATO-governed
+  record. Picking `en-US` or `es-MX` must not move the jurisdiction.
+- **`Intl` IS NOT THE ONLY FORMATTER. date-fns is a second authority and it cannot see
+  `AU_LOCALE`** — it ships its own locale table and **defaults to en-US**. Use its
+  **explicit tokens only** (`d MMM yyyy`, `yyyy-MM-dd`), which render identically under
+  any locale. **Never the localised tokens `P` / `PP` / `PPP` / `p`:** `format(d, "P")`
+  returns `01/09/2026` where every `Intl` call beside it returns `09/01/2026`. Enforced by
+  a source grep in `app/lib/au-format.test.ts`.
+- **A third-party component brings its own locale default, and it will be American.**
+  Check what any new dependency does with dates, numbers, currency and week starts when
+  passed no locale. `ui/calendar.tsx` drew a **Sunday-first week** until 2026-07-26:
+  shadcn ships a bare `locale,` prop, so react-day-picker fell back to its own `en-US`
+  (`weekStartsOn: 0`). Australia follows ISO 8601 — **Monday is day 1** — and this is a
+  scheduling app, so the week's shape is a correctness matter, not a cosmetic one.
+- **No exceptions.** `ui/calendar.tsx` defaults its `locale` prop to `enAU` from
+  `react-day-picker/locale`, which pins the week start *and* the month/weekday names by
+  one route. (Month names previously resolved to `undefined`, i.e. the device — a German
+  phone showed "Jan/Feb/Mär".) Re-add after `shadcn add --overwrite calendar`.
+- **`document.documentElement.lang` is NOT the mechanism here** and never was. `lang`
+  affects screen-reader pronunciation, spellcheck, CJK glyph selection and hyphenation.
+  It does **not** feed `Intl` — `toLocaleString(undefined)` reads `navigator.languages`,
+  which JS cannot change. So setting `lang` per language is safe and desirable; passing
+  `undefined` to a formatter is the actual bug.
+- **Timezone is a SEPARATE axis from locale.** Never derive one from the other.
+  `businesses.timezone` (018) is an IANA zone name and is the ONLY anchor for anything
+  scheduled. **Never store an offset:** Brisbane and Sydney are both +10:00 in winter and
+  an hour apart in summer, so `+10:00` is wrong for ~6 months a year. Format scheduled
+  times with `formatInZone(value, business.timezone)` from `app/lib/dates.ts`; a bare
+  `new Date()` uses the DEVICE zone and is wrong by up to 3 hours (and by a whole calendar
+  day for a 3-hour window each day) between Perth and Sydney.
+  - It lives on the BUSINESS, not the person: "9am Tuesday" must be one moment for the
+    whole crew. Owner-only via `businesses_update = is_owner(id)`.
+  - Set at creation by `create_business_with_owner(p_name, p_currency_code, p_timezone)`
+    (019) — never as a follow-up write that can fail and silently leave the wrong zone.
+  - Catalogue: `AU_TIMEZONES` (11 canonical zones; legacy aliases like `Australia/NSW`
+    deliberately excluded). Guarded by `app/lib/timezone.test.ts`.
+  - `guessDeviceTimezone()` is a first-run SUGGESTION only. A worker who flies to Perth
+    must not redefine the business's schedule.
+  - **Full reference + the DST traps: `zbox/tarmpro/tarmpro-timezones.md`.**
+- Guarded by `app/lib/au-format.test.ts`: it asserts the exact en-AU output, loops all 43
+  locales proving none of them moves a date or a dollar, **and greps the shipped source**
+  for a bare `undefined` locale argument, for a localised date-fns token, and for
+  `calendar.tsx` losing its `enAU` default. Source greps are the only reliable catch,
+  since on an Australian machine the wrong code produces the right answer. Verified to
+  fail when the bug is reintroduced.
+- **WHAT GETS TRANSLATED AT ALL is narrower than "all user-facing text."** UI chrome, nav,
+  concepts and explanations — yes. **Australian tax / Fair Work / banking TERMS stay
+  English, and a label that IS one is a LITERAL in the JSX, never a key** (`ABN`, `BSB`,
+  `USI`, `Tax file number`, `Superannuation`, `Award classification`, `Entity type`,
+  `Residency`, `Work rights`, the ATO TFN-declaration statuses…). A key invites a
+  translator to fill it in; keeping the artefact out of the JSON is the only version that
+  can't go wrong. Sentences that MENTION a term ARE translated, with the term left English.
+  Also not extracted: `RoleTemplate.name` (written to the DB by `createPreset` — shared
+  business data) and example VALUES (`Brookvale`, `PO Box 123`, `AustralianSuper`).
+  Full split + the reasoning: **`zbox/tarmpro/tarmpro-langs.md` §2 and §2a**. Guarded by
+  `app/lib/i18n.test.ts`.
+- Full split of translated vs mirrored vs locale-formatted:
+  `zbox/tarmpro/tarmpro-rtl-settings.md` §1.
+- **Everything about time, DST and the traps: `zbox/tarmpro/tarmpro-timezones.md`.**
+  Read §7 before building anything scheduled.
+
+## Edge Functions (supabase/functions/) — the ONLY server code
+- They run on DENO, not on the app's tsconfig (excluded there). Check with
+  `cd supabase/functions && deno check <fn>/index.ts`. Deploy:
+  `npx supabase functions deploy <fn>`.
+- An Edge Function holds the SERVICE ROLE key, which BYPASSES RLS. It is the one
+  place the database is not protecting you. Therefore, in this order, always:
+    1. authenticate the caller from their JWT,
+    2. authorise them with the SAME helpers the policies use (`is_owner`,
+       `has_permission`) via an ANON client carrying their token,
+    3. only then create the service-role client.
+- Never report configuration state (missing env vars, provider names) before
+  step 2 — that tells a stranger about the deployment.
+- Only build an Edge Function for things the client genuinely cannot do:
+  creating auth users, sending our own email, calling a third party with a
+  secret. Everything else stays client-side under RLS.
+- Secrets: `npx supabase secrets set KEY=…`. Never a `VITE_` prefix. They do NOT
+  come from local `.env` — the function reads them from Supabase.
+- service_role BYPASSES RLS but still needs table GRANTs. Our explicit-grant
+  posture (grant to `authenticated` only) left service_role with nothing, so
+  Edge Function writes failed with "permission denied". Migration 009 grants
+  service_role full DML + default privileges. If a NEW migration's table can't be
+  written by a function, that default-privilege grant is why it normally can —
+  don't re-grant per table, and never widen anon.
+- A function that creates an auth user (generateLink/inviteUserByEmail) then does
+  more work MUST delete that user if a later step fails — otherwise an orphan
+  login exists that belongs to no business. Only delete a user the call created.
+
+## Email
+- Auth emails (confirm, recovery, invite, email change) are sent by Supabase
+  GoTrue. The built-in SMTP is rate-limited and dev-only — real sending needs
+  custom SMTP or a Send Email Hook.
+- OUR templates live in `supabase/functions/_shared/emails.ts`, in the repo, for
+  the same reason the schema lives in migrations. Never edit templates in the
+  dashboard as the source of truth.
+- `invite-staff` uses `admin.generateLink({type:'invite'})` (which sends nothing)
+  and posts our own template to Resend. Do NOT use `inviteUserByEmail()` — that
+  hands the email back to Supabase's stock template.
+- Resend won't send from a domain until it's verified (SPF+DKIM). Until then, the
+  function still creates the staff row and returns `email_sent: false` with a
+  warning — the UI surfaces it. Don't treat a send failure as an invite failure.
+- .env.example is COMMITTED. Never put a real key in it — placeholders only.
+- Password reset must give the SAME response for a registered and unregistered
+  address. Saying "no such user" is account enumeration.
+
+## Scheduling & background work
+Full guide: `zbox/tarmpro/tarmpro-scheduling-n-cron.md`. Read it before adding a job.
+
+- **NOTHING SCHEDULES FINER THAN 15 MINUTES.** `SLOT_MINUTES` in
+  `domains/dispatch/calendar-helpers.ts` is the ONE definition — drag, resize,
+  drag-to-create, minimum block length and every SCHEDULED time input derive from it.
+  Applies to the calendar today and to quotes, invoices and office tasks when they
+  land. Need finer? Change `SLOT_MINUTES`; never add a second number.
+- ⛔ **THIS IS ABOUT SCHEDULING, NOT ABOUT TIME FIELDS IN GENERAL.** Clock on / clock off
+  is a RECORD of what happened, not a plan: no notification is scheduled off it, so the
+  cron interval has no bearing on it, and rounding it edits a person's day in the table
+  that feeds their pay. Recorded time is exact to the minute and uses
+  `ui/time-picker-clocking.tsx`. (This line used to read "every time input", and that
+  reading is exactly how the booking grid got applied to clock times.)
+- Quarter hours are how trades already quote and talk about time, and they keep the
+  grid scannable (96 slots a day, not 1,440). Finer blocks also push cost and
+  granularity into everything downstream.
+- `step="900"` on a native time input is NOT enough on its own — a person can still TYPE
+  09:07, and an invalid input still fires `onChange`. Snap in code as well: `snapToStep()`
+  in `ui/time-picker.tsx` is the one implementation.
+- TWO ROUNDING DIRECTIONS, deliberately: a TIME someone typed rounds to NEAREST (it's
+  a choice); a REMINDER OFFSET rounds UP, never down (it's lead time to protect —
+  rounding down quietly shortens it).
+- Cron cadence: pick the SLOWEST that works. Daily beats hourly beats every-minute;
+  every tick costs money forever. The send job is every 15 min — 96 calls a day, not
+  1,440, for a queue that is empty almost every time.
+- ⚠ THE SEND JOB LOOKS FORWARD, NOT BACK. Sending what is already due makes every
+  reminder LATE by up to the tick interval, and late is the useless direction for a
+  reminder. Send what falls due before the NEXT tick, so it is early and never late.
+  `SEND_LOOKAHEAD_MINUTES` must equal the cron interval.
+- ANYTHING SENT TO A PERSON GOES THROUGH THE OUTBOX (`calendar_notifications`), never
+  straight from a cron job. That is what makes it idempotent (a unique index, so a
+  double-send is impossible, not unlikely), auditable and retryable.
+- Timing shown to a user is APPROXIMATE — "around 1 hour before", never "at 09:31" —
+  and the ⓘ teaches why. Never show an exact time the system cannot hit.
+- Secrets live in Vault + `supabase secrets set`, NEVER in a migration. Migrations are
+  committed; a secret in one is in the history forever.
+- Cron runs in UTC, which is nobody's business clock. Housekeeping doesn't care;
+  anything a user notices the timing of must handle the business timezone in the
+  FUNCTION, not the schedule.
+- Code shared between the app and an Edge Function (e.g. `calendar-expansion.ts`) must
+  import nothing runtime-specific: relative paths, explicit `.ts` extensions, no `~/`
+  alias, no supabase client, no React. Two copies of recurrence expansion WILL drift,
+  and the grid and the reminders will disagree about what day a booking is on.
+
+## Reference kits in zbox/
+- `zbox/` holds third-party UI kits (Next.js sources, deps we don't install). It is
+  EXCLUDED from tsconfig — typechecking it produced 5,414 fake errors that would
+  bury a real one. Never import from `zbox/`; port the markup into `app/`.
+- Kits are Next + Radix + react-hook-form + zod. We are React Router + Base UI +
+  plain FormData/useState. Take the MARKUP, not the machinery.
+
+## Tests — two kinds, and which to reach for
+- **PURE LOGIC FIRST, ALWAYS.** `*.test.ts`, `environment: "node"`. If a rule or a piece
+  of arithmetic can be pulled out of a component into a function, DO THAT and test the
+  function. Every sweep that extracted geometry out of JSX (`spanPosition`,
+  `stripPlacement`, `bucketByDay`) immediately found a bug nobody had reported. Geometry
+  in a render body is untested geometry.
+- **COMPONENTS second, for the residue that cannot be extracted** — lifecycle, timers,
+  pointer sequences, history. `*.test.tsx` with `// @vitest-environment jsdom` as the
+  FIRST line (a docblock, before the imports). Per-file, not a glob: a renamed file
+  carries its own environment and nobody has to remember a pattern.
+- ⚠ **JSDOM HAS NO LAYOUT ENGINE.** It cannot see that a panel drew outside its column
+  or that a flex child collapsed — a real regression shipped 9 Aug 2026 and was caught by
+  reading CSS, not by a test. It answers "did clicking twice fire two saves". Layout is
+  checked in a browser: zbox/tarmpro/tarmpro-pre-production-test-list.md.
+- **FAKE THE CLOCK, never sleep.** `vi.useFakeTimers()` and advance INSIDE `act()`, or
+  the assertions race React's scheduler and the test goes flaky — which is worse than
+  failing, because it teaches people to just re-run the suite.
+- **A NEW TEST IS NOT TRUSTED UNTIL IT HAS FAILED.** Sabotage the thing it guards, watch
+  it go red, restore. A test that has only ever passed proves nothing. `SharedLoading`
+  was probed five ways (threshold moved, interval leaked, `noopener` dropped,
+  `aria-hidden` removed, offline detection disabled) — all five caught.
+- Components needing `useLocation` render inside `MemoryRouter`; ones needing permissions
+  need `PermissionsProvider` or a stub. Prefer testing a component that needs neither.
+- `supabase/tests/rls_verification.sql` is still what proves security. No amount of
+  component testing replaces it.
+
+## Simplicity (solo dev)
+- Don't be clever, be simple. Don't add abstraction for hypothetical future needs.
+  Don't optimise for scale not yet reached. When unsure, ask — don't invent
+  complexity to solve a problem that doesn't exist.
+- Build the base first; plugins/tiers are a later pass, not branches sprinkled
+  through early code. (See tarmpro-architecture.md build order.)
+
+## Tidy UI = a UI that teaches the user
+- A tidy UI EXPLAINS itself. The user learns how to use it by looking at it and
+  clicking — not from training, docs, or the dev standing over their shoulder.
+  This is a solo-dev app; anything the UI doesn't teach, the dev has to teach by
+  hand, and that time is gone forever.
+- NEVER hide UI to make it "clean". Do not hide a button/action because it isn't
+  valid in the current state. Show it, and when the user clicks it in a state
+  where it can't run, open a dialog/notice that explains what has to happen first
+  (e.g. "Invoicing needs the quote to be Accepted — mark it accepted, then
+  invoice"). Teaching-in-place beats hiding, every time.
+- Hidden UI is invisible to the DEV too. If you hide something, the dev can't see
+  it exists, can't find it, and can't reason about it — a gigantic fuck-up. Only
+  hide UI when the dev EXPLICITLY tells you to hide it.
+- Disabling is a last resort and still needs a reason the user can read (tooltip /
+  inline note). A dead, unexplained control is as bad as a hidden one.
+- PERMISSION-GATED ACTIONS teach, they don't vanish. Leave an action control
+  (Delete/Edit/Manage/Make quote…) VISIBLE on a surface the user can already see,
+  even without the permission. Clicking it without the grant opens the shared
+  "access not granted" dialog — what they lack + who can grant it ("speak to the
+  account holder, or whoever manages roles & permissions"). One shared component
+  (copy lives once), never a re-typed paragraph per button, never a toast (too
+  small for the two-part message). `can()` still NEVER gates a write — RLS does;
+  this is teaching UI only. (Whole nav domains / pages keep their existing pattern:
+  the page reached by URL shows its "you need X" notice — we teach at the action
+  and at the page, not by flooding every screen with locked controls.)
+- PLAN-GATED tabs (a paid-tier feature on a free/lower plan) are a SEPARATE axis
+  from permission gating and a SELLING moment, not just a teaching one: render the
+  nav tab MUTED (visibly not-live) and open the upgrade dialog on click instead of
+  navigating — never hide it (a hidden feature sells nothing). This differs from
+  the "soon" nav pattern (a not-yet-built route = disabled + "soon" badge). The
+  $4.99 photos add-on is its own `photos` micro-entitlement (images only, solo/free)
+  — gate it like a plan feature, never fold it into the plan-tier check. Full model
+  + what each tier includes: zbox/tarmpro/tarmpro-plans.md and tarmpro-permissions.md.
+
+## Loading states — ONE component, never a bare string
+- EVERY surface that waits on the network renders `SharedLoading`
+  (`app/components/shared/shared-loading.tsx`). Never a bare "Loading…" paragraph,
+  never a spinner on its own, never a blank panel. A screen that goes empty while it
+  waits reads as broken, and the user's next move is to reload — which restarts the
+  very request they were waiting on.
+- THE SWEEP IS DONE — every surface in the app already uses it. A new bare "Loading…"
+  paragraph is a regression, not a gap to fill in later.
+- It has THREE states, and they are deliberately honest about what we actually know:
+  offline (`navigator.onLine === false` — the one connectivity claim we can make with
+  certainty) · waiting 0–12s ("Waiting on internet…", usually true and the thing they
+  can act on) · stuck 12s+ (we STOP diagnosing, show a ticking counter, and offer
+  Try again + Report a problem).
+- ⚠ NEVER add a ping to decide "their internet" vs "our bug". A request to any other
+  host tests a different DNS name, route and region than the one that is hanging, so a
+  healthy ping proves nothing about the query we are waiting on — it would let us say
+  "it's a bug, report it" while being confidently wrong. Settled; do not re-litigate.
+  Full reasoning is in the component header.
+- EMPTY IS NOT LOADING. A quiet week and a screen still waiting must never look the
+  same (see "Tidy UI" — teach, don't hide).
+- INSIDE A CONTROL, use the bare `Spinner` (`app/components/ui/spinner.tsx`).
+  `SharedLoading` is for a surface that OWNS its space — a grid, a panel, a page. A
+  three-state block with a Report button inside a picker dropdown or a save button is
+  the wrong shape and crowds the control it sits in.
+- Pass `onRetry` wherever the read can simply be re-run. It is cheaper than a bug
+  report and it fixes most hangs.
+- The bug link goes to tarmpro.com — the business runs from the .com. NOT
+  tarmpro.com.au, which is the Australian marketing site.
+- Hand-test list (this is not covered by any automated test — the project has no jsdom
+  and no component tests): zbox/tarmpro/tarmpro-pre-production-test-list.md § 1.
+
+## Use the project's UI + theme — never hand-roll
+- USE THE PROJECT'S UI COMPONENTS (`app/components/ui/*`). If a Card, Input, Badge,
+  Alert, Dialog, etc. exists, use it. Do NOT hand-roll a `<div className="rounded-lg
+  border …">` that imitates a component — that's how the theme drifts.
+- USE THE THEME TOKENS (`app/styles/app.css`): `bg-card`, `bg-background`, `bg-muted`,
+  `text-foreground`, `text-muted-foreground`, `primary`, `destructive`, `border`,
+  `ring`, etc. Never override a component's themed surface (e.g. slapping `bg-muted`
+  over a Card's `bg-card`), and never hardcode a raw palette colour where a token
+  exists (`destructive`, not `red-500`, for danger).
+- Status/semantic colours live ONCE, in the primitive: Badge/Alert variants
+  (`variant="warning"`), not a colour map re-typed per component. There are no theme
+  tokens for amber/sky/emerald — those live as the shared `STATUS_TONE` variants in
+  `badge.tsx` (and the `warning` alert variant); reuse them, don't re-type them.
+- If the design genuinely needs something new — a new component, a new variant, a new
+  token — ASK THE DEV. We add a specific variant to the primitive (`app/components/ui`)
+  or a token to `app/styles/app.css` together. Do NOT invent it on top. You are not the
+  designer/stylist; the theme already made the decisions.
+- Custom additions to a shadcn primitive (e.g. the `xxs` button size, the Badge
+  `STATUS_TONE` block, the `warning` alert variant) get a "re-add after `shadcn add
+  --overwrite`" comment, because a CLI reinstall regenerates the stock file and wipes
+  them.
+
+## Overflow — user text breaks layout
+Every render of a USER-TYPED value needs a guard, or one long value breaks the
+screen. Full table + examples: `zbox/styles/tarmpro-style-guide.md` §8.
+- `truncate` = fixed-width chrome · `break-words` = free text with spaces ·
+  **`break-all` = unbroken strings (email / URL / ABN)** · `line-clamp-N` =
+  capped preview · `whitespace-pre-wrap` = notes where the user's breaks matter.
+- **`min-w-0` is the half everyone forgets.** A flex/grid item defaults to
+  `min-width: auto` (its content's intrinsic width), so a long email WIDENS the
+  column and `truncate`/`break-words` never engage. Guard + `min-w-0` on the
+  parent, together, or neither works.
+- Icons beside text get `shrink-0`, or they squash instead of the text wrapping.
+- Table cells also need a `max-w-*` — `table-layout: auto` lets one long cell
+  widen the whole column.
+- **Printed documents (quote / invoice / job) are the highest stakes** — an
+  overflow there reaches a customer as a broken PDF.
+
+## Type scale — reading vs scanning
+Full scale + rationale: `app/styles/app.css` ("THE TYPE SCALE"); the evidence
+behind it: `zbox/styles/tarmpro-readability-assessment.md`.
+- The test for every piece of text: is the user **READING** it or **SCANNING** it?
+  - **READING → `text-base` (16px).** Prose, help/teaching panels, page subtitles,
+    empty states, the access-gate dialog. Google/Material and every reference
+    system set body at 16px; 16px also gets line-height 1.5 for free.
+  - **SCANNING → `text-sm` (14px).** Table cells, list rows, toolbars, badges,
+    form labels. Density is correct here — do NOT lift these.
+- `text-xs` (12px) is micro-labels ONLY (kbd, counters, timestamps) and is the
+  floor for anything set in sentence case.
+- The ONE exception: **UPPERCASE micro-captions with wide tracking** may go to
+  10–11px (`text-[10px]` / `text-[11px]`). Caps have no descenders and a uniform
+  cap-height, so they stay legible where lowercase would not. Scoped to shell
+  chrome (rail/tab labels, "soon" badges) and printed-document captions ("FOR",
+  "ABN"). ~22 deliberate uses. Never use it for sentence-case content.
+- Headings: `text-2xl` h1 (+ `tracking-tight`), `text-lg` h2, `text-base` h3. An
+  h3 must not be the same size as body text — it was, and weight alone was doing
+  the work.
+- **Inputs are PINNED at `text-[16px]`**, never `text-base`:
+  16px on mobile because iOS Safari FORCE-ZOOMS the page when a focused input is
+  under 16px, 14px on desktop. Never drop an input to a flat `text-sm`, and keep
+  labels at `text-sm` to match the desktop value.
+- Colour: `text-muted-foreground` outnumbers `text-foreground` ~4:1. Before adding
+  another muted line, ask whether it's genuinely secondary — when most text is
+  secondary, nothing reads as primary.
+
+## Contrast — the accessibility floor
+- Every `--primary` must clear **WCAG AA 4.5:1 in BOTH roles**: as text on the
+  mode's background (`text-primary` is used for links and active nav labels), AND
+  under `--primary-foreground` when it's a button fill. The two pull in opposite
+  directions — a colour dark enough for white button text is often too dark to
+  read on a dark background.
+- When a bright accent can't satisfy both, flip `--primary-foreground` to
+  near-black (`oklch(0.145 0 0)`) rather than dulling the brand colour.
+- All 12 theme×mode combinations pass today. Re-check with the OKLCH→WCAG method
+  in the assessment doc after touching any theme file — a failure here is invisible
+  to typecheck, lint and tests.
+- Touch targets: our buttons are 20–40px, all under Material's 48dp minimum. The
+  `extend-touch-target` utility (app.css) grows the hit area 8px per side on COARSE
+  pointers only, with no visual change — it's already on the Button base and the
+  nav rail. Put it on any new bare `<button>` that isn't using our Button.

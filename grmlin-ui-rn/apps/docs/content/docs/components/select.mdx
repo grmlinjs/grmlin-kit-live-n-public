@@ -1,0 +1,204 @@
+---
+title: Select
+description: "A React Native select (dropdown picker) that opens a list of options to pick one, with groups and labels. Free, styled with NativeWind, works in Expo Go."
+---
+
+import { CommandTabs } from "@docs/components/command-tabs";
+import { ExternalLinks } from "@docs/components/external-links";
+import { PortalInfoAlert } from '@docs/components/portal-info-alert';
+import { PreviewCard } from "@docs/components/preview-card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@docs/components/ui/tabs";
+import { SelectPreview, ScrollableSelectPreview } from "@docs/components/examples";
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+import { Callout } from '@docs/components/callout';
+import { Link } from '@docs/components/link';
+
+<ExternalLinks
+  links={[
+    { title: 'Docs', url: 'https://rnprimitives.com/select/' },
+    { title: 'API Reference', url: 'https://rnprimitives.com/select/#props' },
+  ]}
+/>
+
+<div className="h-5"/>
+
+<Tabs defaultValue="preview">
+  <TabsList>
+    <TabsTrigger value="preview">Preview</TabsTrigger>
+    <TabsTrigger value="code">Code</TabsTrigger>
+  </TabsList>
+  <TabsContent value="preview">
+    <div id="preview" className='*:hidden scroll-m-20' aria-hidden>
+      ## Preview
+    </div>
+    <PreviewCard preview={<SelectPreview />} />
+  </TabsContent>
+  <TabsContent value="code">
+    ```json doc-gen:file
+    {
+      "file": "../../packages/registry/src/examples/select/select.tsx",
+      "codeblock": {
+        "lang": "tsx"
+      }
+    }
+    ```
+  </TabsContent>
+</Tabs>
+
+
+## Installation
+
+<Tabs defaultValue="cli">
+  <TabsList>
+    <TabsTrigger id="cli" value="cli">CLI</TabsTrigger>
+    <TabsTrigger id="manual" value="manual">Manual</TabsTrigger>
+  </TabsList>
+  <TabsContent value="cli">
+     <CommandTabs args={["add", "select"]}/>
+  </TabsContent>
+  <TabsContent value="manual">
+    <Steps> 
+      <Step>
+ 
+        **Install the following dependency:**
+
+        ```
+        npx expo install @rn-primitives/select
+        ```
+
+      </Step>
+      <Step>
+ 
+        **Copy and paste the following code into your project.**
+
+        ```json doc-gen:file
+      {
+        "file": "../../packages/registry/src/nativewind/components/ui/text.tsx",
+        "codeblock": {
+          "lang": "tsx",
+          "meta": "title=\"@/components/ui/text.tsx\""
+        }
+      }
+      ```
+
+      ```json doc-gen:file
+      {
+        "file": "../../packages/registry/src/nativewind/components/ui/icon.tsx",
+        "codeblock": {
+          "lang": "tsx",
+          "meta": "title=\"@/components/ui/icon.tsx\""
+        }
+      }
+      ```
+
+     ```json doc-gen:file
+      {
+        "file": "../../packages/registry/src/nativewind/components/ui/native-only-animated-view.tsx",
+        "codeblock": {
+          "lang": "tsx",
+          "meta": "title=\"@/components/ui/native-only-animated-view.tsx\""
+        }
+      }
+      ```
+      
+      ```json doc-gen:file
+      {
+        "file": "../../packages/registry/src/nativewind/components/ui/select.tsx",
+        "codeblock": {
+          "lang": "tsx",
+          "meta": "title=\"@/components/ui/select.tsx\""
+        }
+      }
+      ```
+
+      </Step>
+      <Step>
+
+        **Update the import paths to match your project setup.**
+
+      </Step>
+    </Steps>
+
+  </TabsContent>
+</Tabs>
+
+### Usage
+
+<PortalInfoAlert />
+
+```tsx
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+```
+
+```tsx
+ <Select>
+  <SelectTrigger className='w-[180px]'>
+    <SelectValue placeholder='Select a fruit' />
+  </SelectTrigger>
+  <SelectContent insets={contentInsets} className='w-[180px]'>
+    <SelectGroup>
+      <SelectLabel>Fruits</SelectLabel>
+      <SelectItem label='Apple' value='apple'>
+        Apple
+      </SelectItem>
+      <SelectItem label='Banana' value='banana'>
+        Banana
+      </SelectItem>
+      <SelectItem label='Blueberry' value='blueberry'>
+        Blueberry
+      </SelectItem>
+    </SelectGroup>
+  </SelectContent>
+</Select>
+```
+
+### Example
+
+#### Scrollable
+
+<Callout type="warn" title="React Native Gesture Handler Required">
+  Install {' '}<Link target="_blank" href="https://docs.swmansion.com/react-native-gesture-handler/docs/fundamentals/installation#setup" className="hover:underline"><code className="bg-muted rounded-sm px-1 py-0.5 text-[0.813rem]">react-native-gesture-handler</code></Link>{' '}
+  to your project and add the following `NativeSelectScrollView` component to your `@/components/ui/select.tsx` file or the file using the scrollable select.
+</Callout>
+
+```tsx
+import { ScrollView } from 'react-native-gesture-handler';
+/**
+ * @platform Native only
+ * Returns the children on the web
+ */
+function NativeSelectScrollView({ className, ...props }: React.ComponentProps<typeof ScrollView>) {
+  if (Platform.OS === 'web') {
+    return <>{props.children}</>;
+  }
+  return <ScrollView className={cn('max-h-52', className)} {...props} />;
+}
+```
+
+<Tabs defaultValue="preview">
+  <TabsList>
+    <TabsTrigger value="preview">Preview</TabsTrigger>
+    <TabsTrigger value="code">Code</TabsTrigger>
+  </TabsList>
+  <TabsContent value="preview">
+    <PreviewCard preview={<ScrollableSelectPreview />} />
+  </TabsContent>
+  <TabsContent value="code">
+    ```json doc-gen:file
+    {
+      "file": "../../packages/registry/src/examples/select/scrollable-select.tsx",
+      "codeblock": {
+        "lang": "tsx"
+      }
+    }
+    ```
+  </TabsContent>
+</Tabs>

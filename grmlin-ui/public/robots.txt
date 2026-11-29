@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /reel-demo
+
+Sitemap: https://ui.grmlin.org/sitemap.xml

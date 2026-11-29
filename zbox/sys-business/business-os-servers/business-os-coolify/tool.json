@@ -1,0 +1,8 @@
+{
+  "name": "coolify",
+  "title": "Coolify",
+  "summary": "Your own Heroku on one server: apps, domains, HTTPS, backups",
+  "license": "Apache-2.0",
+  "homepage": "https://coolify.io",
+  "repo": "https://github.com/coollabsio/coolify"
+}

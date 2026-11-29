@@ -1,0 +1,10 @@
+# Paths left out of every public release of grmlinjs/grmlin-kit-live-n-public (zbox/plans/releases.md).
+# One per line, from the workspace root. Git-ignored files are never released anyway.
+zbox/grmlin-marketing
+zbox/notes
+note-last-session.md
+updates.md
+# The websites (like nextjs.org, they're not in the public repo): their design is the owner's.
+# The docs are public at docs.grmlin.org.
+grmlin-docs
+grmlin-free

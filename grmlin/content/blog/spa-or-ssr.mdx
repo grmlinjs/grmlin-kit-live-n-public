@@ -1,0 +1,30 @@
+---
+title: SPA or SSR? Picking a mode
+description: Grmlin runs as a static site plus functions, or with a server. Here's how to choose, and why you can change your mind later.
+date: 2026-11-20
+image: https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1600&q=70
+tags: [architecture]
+---
+
+Grmlin has two runtime modes, set with one line in `grmlin.config.ts`:
+
+```ts title="grmlin.config.ts"
+export default defineGrmlin({
+  mode: "spa", // or "ssr"
+  // …
+})
+```
+
+Your website, blog and docs are **static HTML in both modes**. The difference is how the app and the API run.
+
+## SPA mode
+
+The app at `/app` renders in the browser and talks to `/api/*`, which runs as serverless functions. It's the cheapest and simplest option to host: a CDN plus a few functions on Netlify.
+
+## SSR mode
+
+A Node server renders pages on request and hosts `/api/*` itself. Pick it when you need server-rendered dynamic pages, streaming, or you'd rather run one container.
+
+## Switching later
+
+The app is written against `/api/*` in both modes, so switching is a config change and a different deploy target, not a rewrite.

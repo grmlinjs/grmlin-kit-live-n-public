@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "shared-fullscreen-dialog-large",
+  "title": "Dialog Large",
+  "description": "The wide version of the shared dialog, for tables and multi-column forms.",
+  "registryDependencies": [
+    "@grmlin/shared-fullscreen-dialog"
+  ],
+  "files": [
+    {
+      "path": "app/registry/components/ui/shared-fullscreen-dialog-large.tsx",
+      "content": "// ============================================================\n// Shared Fullscreen Dialog (Large) — wide variant\n// ============================================================\n// Same shell as SharedFullscreenDialog, but a bigger desktop footprint\n// (~1152px wide, 88dvh tall) for flows that genuinely need the room:\n// multi-column forms, a table inside the dialog, side-by-side detail.\n//\n// Below desktop it is identical to the standard dialog (full-screen).\n// If a single column of fields fits comfortably, use the standard one — the\n// wide box only earns its keep when the content is actually wide.\n//\n// All chrome, back-button and scrolling rules are shared. See\n// SHARED-FULLSCREEN-DIALOG.md.\n// ============================================================\n\nimport {\n  FullscreenDialogBase,\n  type FullscreenDialogBaseProps,\n} from \"@/registry/components/ui/shared-fullscreen-dialog\"\n\nexport type SharedFullscreenDialogLargeProps = FullscreenDialogBaseProps\n\nexport function SharedFullscreenDialogLarge(\n  props: SharedFullscreenDialogLargeProps\n) {\n  return <FullscreenDialogBase size=\"large\" {...props} />\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

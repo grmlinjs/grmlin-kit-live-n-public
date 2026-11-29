@@ -1,0 +1,47 @@
+---
+title: Navigation Menu
+description: "A React navigation menu for website headers, with dropdown panels of links and keyboard support. Built on Base UI and Tailwind CSS, free to copy."
+links:
+  docs: https://base-ui.com/react/components/navigation-menu
+  api: https://base-ui.com/react/components/navigation-menu#api-reference
+---
+
+<ComponentPreview name="navigation-menu-demo" />
+
+## Installation
+
+<CodeBlockCommand component="navigation-menu" />
+
+--- 
+
+## Examples
+
+### With Arrow
+
+<ComponentPreview name="navigation-menu-with-arrow" />
+
+
+## Migrating from Radix UI
+
+<Steps>
+  <Step>
+    <include>migration-steps/common.mdx</include>
+  </Step>
+  <Step>
+    ### Remove the `viewport` prop
+
+    **Before:**
+    ```tsx
+    import { NavigationMenu } from "@/components/ui/navigation-menu";
+
+    <NavigationMenu viewport={false} />
+    ```
+
+    **After:**
+    ```tsx
+    import { NavigationMenu } from "@/components/ui/navigation-menu";
+
+    <NavigationMenu />
+    ```
+  </Step>
+</Steps>

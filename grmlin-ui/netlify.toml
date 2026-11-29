@@ -1,0 +1,50 @@
+# ui.grmlin.org on Netlify. Site settings → Base directory: grmlin-ui
+# A static React Router site: every page is prerendered into build/client.
+
+[build]
+  command = "bun run build"
+  publish = "build/client"
+  # Build only when this folder changed (pushes to grmlin/ or grmlin-docs/ don't
+  # trigger it). The first build and "Clear cache and deploy" always run.
+  ignore = "[ \"$CACHED_COMMIT_REF\" = \"$COMMIT_REF\" ] && exit 1 || git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ."
+
+[build.environment]
+  NODE_VERSION = "24"
+  BUN_VERSION = "1.4.5"
+
+# Prerendered pages are files and win; any other address loads the app,
+# which shows the "not here" page.
+[[redirects]]
+  from = "/*"
+  to = "/__spa-fallback.html"
+  status = 404
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# The registry the shadcn CLI installs from: any site may fetch it.
+[[headers]]
+  for = "/r/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Content-Type = "application/json; charset=utf-8"
+
+[[headers]]
+  for = "/api/search"
+  [headers.values]
+    Content-Type = "application/json; charset=utf-8"
+
+[[headers]]
+  for = "/llms.mdx/*"
+  [headers.values]
+    Content-Type = "text/markdown; charset=utf-8"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Strict-Transport-Security = "max-age=31536000"

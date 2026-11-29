@@ -1,0 +1,356 @@
+---
+title: Installation
+description: "Set up Grmlin React Native by hand in an Expo or React Native app: NativeWind, the theme, the utilities, then copy in any component."
+---
+
+import { Button } from '@docs/components/ui/button';
+import { Link } from '@docs/components/link';
+import { SquareTerminalIcon, WrenchIcon } from 'lucide-react';
+import { InstallationTabs } from '@docs/components/installation-tabs';
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+import { CommandTabs } from '@docs/components/command-tabs';
+
+## Create project
+
+Run `init` to start a new Expo project, or follow the manual steps to set up an existing one.
+
+<div className="h-4" />
+
+<InstallationTabs value="manual">
+
+  <Steps>
+    <Step>
+      ### Set up Nativewind 
+      Follow the official installation guide to add [Nativewind](https://www.nativewind.dev/docs/getting-started/installation) to your project.
+    </Step>
+    <Step>
+      ### Update the default inlined `rem` value
+      Change the default `rem` value by setting `inlineRem` in your `metro.config.js`
+      ```diff title="metro.config.js"
+      const { getDefaultConfig } = require('expo/metro-config');
+      const { withNativeWind } = require('nativewind/metro');
+
+      const config = getDefaultConfig(__dirname);
+
+      - module.exports = withNativeWind(config, { input: './global.css' });
+      + module.exports = withNativeWind(config, { input: './global.css', inlineRem: 16 });
+      ```
+    </Step>
+    <Step>
+      ### Add dependencies
+      Add the following dependencies to your project:
+
+      ```
+      npx expo install tailwindcss-animate class-variance-authority clsx tailwind-merge @rn-primitives/portal
+      ```
+    </Step>
+    <Step>
+      ### Add the Portal Host to your root layout
+      Render the `PortalHost` from [`@rn-primitives/portal`](https://rnprimitives.com/portal) in your root layout. Place it as the last child of your providers. This is where your components that use the `Portal` will be rendered (e.g. `DropdownMenu`, `Tooltip`, `Popover`, etc.).
+
+      ```diff title="app/_layout.tsx"
+       <ThemeProvider value={NAV_THEME[colorScheme]}>
+         <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+         <Stack />
+      +  <PortalHost />
+       </ThemeProvider>
+      ```
+    </Step>
+    <Step>
+      ### Configure path aliases
+      Configure the path aliases in your `tsconfig.json` file.
+
+      ```json title="tsconfig.json"
+      {
+        "compilerOptions": {
+          "baseUrl": ".",
+          "paths": {
+            "@/*": ["./*"]
+          }
+        }
+      }
+      ```
+
+      `@` is a commonly used alias, but you're free to choose a different one.
+      
+    </Step>
+    <Step>
+      ### Configure your styles
+      There are 3 steps:
+      1. Add the CSS variables to your CSS file
+      ```css title="global.css"
+      @tailwind base;
+      @tailwind components;
+      @tailwind utilities;
+
+      @layer base {
+        :root {
+          --background: 60 0% 98%;
+          --foreground: 240 5.9% 10%;
+          --card: 0 0% 100%;
+          --card-foreground: 240 5.9% 10%;
+          --popover: 0 0% 100%;
+          --popover-foreground: 240 5.9% 10%;
+          --primary: 144.1 100% 39.4%;
+          --primary-foreground: 0 0% 100%;
+          --secondary: 0 0% 100%;
+          --secondary-foreground: 240 5.9% 10%;
+          --muted: 240 4.7% 95.9%;
+          --muted-foreground: 240 3.8% 46.1%;
+          --accent: 240 4.7% 95.9%;
+          --accent-foreground: 240 5.9% 10%;
+          --destructive: 346.8 77.1% 49.8%;
+          --border: 240 5.8% 90%;
+          --input: 240 5.8% 90%;
+          --ring: 144.1 100% 39.4%;
+          --radius: 0.625rem;
+          --chart-1: 151.3 66.9% 66.9%;
+          --chart-2: 217.2 91.2% 59.8%;
+          --chart-3: 258.3 89.5% 66.3%;
+          --chart-4: 37.7 92.1% 50.2%;
+          --chart-5: 160.1 84.2% 39.4%;
+        }
+
+        .dark:root {
+          --background: 240 5.9% 10%;
+          --foreground: 240 4.7% 95.9%;
+          --card: 239.9 3.6% 12.6%;
+          --card-foreground: 240 4.7% 95.9%;
+          --popover: 240 3.7% 15.9%;
+          --popover-foreground: 240 4.7% 95.9%;
+          --primary: 142.3 100% 32.6%;
+          --primary-foreground: 0 0% 100%;
+          --secondary: 240 4.2% 13.6%;
+          --secondary-foreground: 240 4.7% 95.9%;
+          --muted: 240 3.7% 15.9%;
+          --muted-foreground: 240 5% 64.9%;
+          --accent: 240 3.2% 17.2%;
+          --accent-foreground: 240 4.7% 95.9%;
+          --destructive: 349.6 100% 69.4%;
+          --border: 240 3.2% 17.2%;
+          --input: 240 3.2% 17.2%;
+          --ring: 141.9 69.2% 58%;
+          --chart-1: 141.9 69.2% 58%;
+          --chart-2: 213.1 93.9% 67.8%;
+          --chart-3: 255.1 91.8% 76.3%;
+          --chart-4: 43.3 96.4% 56.3%;
+          --chart-5: 172.5 66% 50.4%;
+        }
+      }
+      ```
+      2. Add them to your `tailwind.config.js` file
+      ```js title="tailwind.config.js"
+      const { hairlineWidth } = require('nativewind/theme');
+
+      /** @type {import('tailwindcss').Config} */
+      module.exports = {
+        darkMode: 'class',
+        content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
+        presets: [require('nativewind/preset')],
+        theme: {
+          extend: {
+            colors: {
+              border: 'hsl(var(--border))',
+              input: 'hsl(var(--input))',
+              ring: 'hsl(var(--ring))',
+              background: 'hsl(60 0% 98%)',
+              foreground: 'hsl(240 5.9% 10%)',
+              primary: {
+                DEFAULT: 'hsl(var(--primary))',
+                foreground: 'hsl(240 5.9% 10%)',
+              },
+              secondary: {
+                DEFAULT: 'hsl(var(--secondary))',
+                foreground: 'hsl(240 5.9% 10%)',
+              },
+              destructive: {
+                DEFAULT: 'hsl(var(--destructive))',
+                foreground: 'hsl(240 5.9% 10%)',
+              },
+              muted: {
+                DEFAULT: 'hsl(var(--muted))',
+                foreground: 'hsl(240 5.9% 10%)',
+              },
+              accent: {
+                DEFAULT: 'hsl(var(--accent))',
+                foreground: 'hsl(240 5.9% 10%)',
+              },
+              popover: {
+                DEFAULT: 'hsl(var(--popover))',
+                foreground: 'hsl(240 5.9% 10%)',
+              },
+              card: {
+                DEFAULT: 'hsl(var(--card))',
+                foreground: 'hsl(240 5.9% 10%)',
+              },
+            },
+            borderRadius: {
+              lg: 'var(--radius)',
+              md: 'calc(var(--radius) - 2px)',
+              sm: 'calc(var(--radius) - 4px)',
+            },
+            borderWidth: {
+              hairline: hairlineWidth(),
+            },
+            keyframes: {
+              'accordion-down': {
+                from: { height: '0' },
+                to: { height: 'var(--radix-accordion-content-height)' },
+              },
+              'accordion-up': {
+                from: { height: 'var(--radix-accordion-content-height)' },
+                to: { height: '0' },
+              },
+            },
+            animation: {
+              'accordion-down': 'accordion-down 0.2s ease-out',
+              'accordion-up': 'accordion-up 0.2s ease-out',
+            },
+          },
+        },
+        future: {
+          hoverOnlyWhenSupported: true,
+        },
+        plugins: [require('tailwindcss-animate')],
+      };
+
+      ```
+      3. Add them to your `theme.ts` file
+      ```ts title="lib/theme.ts"
+      import { DarkTheme, DefaultTheme, type Theme } from 'expo-router/react-navigation';
+
+      export const THEME = {
+        light: {
+          background: 'hsl(60 0% 98%)',
+          foreground: 'hsl(240 5.9% 10%)',
+          card: 'hsl(0 0% 100%)',
+          cardForeground: 'hsl(240 5.9% 10%)',
+          popover: 'hsl(0 0% 100%)',
+          popoverForeground: 'hsl(240 5.9% 10%)',
+          primary: 'hsl(144.1 100% 39.4%)',
+          primaryForeground: 'hsl(0 0% 100%)',
+          secondary: 'hsl(0 0% 100%)',
+          secondaryForeground: 'hsl(240 5.9% 10%)',
+          muted: 'hsl(240 4.7% 95.9%)',
+          mutedForeground: 'hsl(240 3.8% 46.1%)',
+          accent: 'hsl(240 4.7% 95.9%)',
+          accentForeground: 'hsl(240 5.9% 10%)',
+          destructive: 'hsl(346.8 77.1% 49.8%)',
+          border: 'hsl(240 5.8% 90%)',
+          input: 'hsl(240 5.8% 90%)',
+          ring: 'hsl(144.1 100% 39.4%)',
+          radius: '0.625rem',
+          chart1: 'hsl(151.3 66.9% 66.9%)',
+          chart2: 'hsl(217.2 91.2% 59.8%)',
+          chart3: 'hsl(258.3 89.5% 66.3%)',
+          chart4: 'hsl(37.7 92.1% 50.2%)',
+          chart5: 'hsl(160.1 84.2% 39.4%)',
+        },
+        dark: {
+          background: 'hsl(240 5.9% 10%)',
+          foreground: 'hsl(240 4.7% 95.9%)',
+          card: 'hsl(239.9 3.6% 12.6%)',
+          cardForeground: 'hsl(240 4.7% 95.9%)',
+          popover: 'hsl(240 3.7% 15.9%)',
+          popoverForeground: 'hsl(240 4.7% 95.9%)',
+          primary: 'hsl(142.3 100% 32.6%)',
+          primaryForeground: 'hsl(0 0% 100%)',
+          secondary: 'hsl(240 4.2% 13.6%)',
+          secondaryForeground: 'hsl(240 4.7% 95.9%)',
+          muted: 'hsl(240 3.7% 15.9%)',
+          mutedForeground: 'hsl(240 5% 64.9%)',
+          accent: 'hsl(240 3.2% 17.2%)',
+          accentForeground: 'hsl(240 4.7% 95.9%)',
+          destructive: 'hsl(349.6 100% 69.4%)',
+          border: 'hsl(240 3.2% 17.2%)',
+          input: 'hsl(240 3.2% 17.2%)',
+          ring: 'hsl(141.9 69.2% 58%)',
+          radius: '0.625rem',
+          chart1: 'hsl(141.9 69.2% 58%)',
+          chart2: 'hsl(213.1 93.9% 67.8%)',
+          chart3: 'hsl(255.1 91.8% 76.3%)',
+          chart4: 'hsl(43.3 96.4% 56.3%)',
+          chart5: 'hsl(172.5 66% 50.4%)',
+        },
+      };
+
+      export const NAV_THEME: Record<'light' | 'dark', Theme> = {
+        light: {
+          ...DefaultTheme,
+          colors: {
+            background: THEME.light.background,
+            border: THEME.light.border,
+            card: THEME.light.card,
+            notification: THEME.light.destructive,
+            primary: THEME.light.primary,
+            text: THEME.light.foreground,
+          },
+        },
+        dark: {
+          ...DarkTheme,
+          colors: {
+            background: THEME.dark.background,
+            border: THEME.dark.border,
+            card: THEME.dark.card,
+            notification: THEME.dark.destructive,
+            primary: THEME.dark.primary,
+            text: THEME.dark.foreground,
+          },
+        },
+      };
+      ```
+      <div className='text-fd-muted-foreground'>
+        For more details, see the [Customization](/docs/customization) page.
+      </div>
+
+    </Step>
+    <Step>
+      ### Add a cn helper
+
+      ```tsx title="lib/utils.ts"
+      import { clsx, type ClassValue } from "clsx"
+      import { twMerge } from "tailwind-merge"
+
+      export function cn(...inputs: ClassValue[]) {
+        return twMerge(clsx(inputs))
+      }
+      ```
+    </Step>
+    <Step>
+      ### Create a `components.json` file
+
+      ```json title="components.json"
+      {
+        "$schema": "https://ui.shadcn.com/schema.json",
+        "style": "new-york",
+        "rsc": false,
+        "tsx": true,
+        "tailwind": {
+          "config": "tailwind.config.js",
+          "css": "global.css",
+          "baseColor": "neutral",
+          "cssVariables": true
+        },
+        "aliases": {
+          "components": "@/components",
+          "utils": "@/lib/utils",
+          "ui": "@/components/ui",
+          "lib": "@/lib",
+          "hooks": "@/hooks"
+        }
+      }
+      ```
+    </Step>
+    <Step>
+      ### All set.
+      You're ready to start adding components to your app. You can run the `doctor` command to check if everything's set up correctly.
+
+      <CommandTabs args={["doctor"]} />
+
+      <div className='text-fd-muted-foreground'>
+        For more details, see the [doctor options](/docs/cli#doctor) page.
+      </div>
+    </Step>
+  </Steps>
+
+</InstallationTabs>

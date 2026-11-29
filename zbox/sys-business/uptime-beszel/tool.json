@@ -1,0 +1,8 @@
+{
+  "name": "beszel",
+  "title": "Beszel",
+  "summary": "Server monitoring: CPU, memory, disk and containers, with alerts",
+  "license": "MIT",
+  "homepage": "https://beszel.dev",
+  "repo": "https://github.com/henrygd/beszel"
+}

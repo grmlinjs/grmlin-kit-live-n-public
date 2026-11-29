@@ -1,0 +1,31 @@
+{
+  "name": "grmlin-react-native",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "bun@1.4.5",
+  "scripts": {
+    "dev": "bun --filter @rnr/docs dev",
+    "build": "bun --filter @rnr/docs build",
+    "docs": "bun --filter @rnr/docs dev",
+    "docs:build": "bun --filter @rnr/docs build",
+    "showcase": "bun --filter @rnr/showcase start",
+    "lint": "bun --filter '*' lint",
+    "test": "bun --filter '*' test",
+    "clean": "bun --filter '*' clean && rm -rf node_modules"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "prettier": "^3.6.2",
+    "prettier-plugin-tailwindcss": "^0.6.14",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "resolutions": {
+    "lightningcss": "1.27.0"
+  }
+}

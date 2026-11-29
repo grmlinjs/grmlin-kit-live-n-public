@@ -1,0 +1,66 @@
+.DS_Store
+node_modules
+
+# Secrets / per-developer
+.env*
+!.env.example
+# .neon = which Neon branch you are on (per developer)
+.neon
+
+# Build output
+.react-router
+build
+*.tsbuildinfo
+
+# Editors
+.idea/
+.vscode/
+
+# Netlify (which site this folder deploys to: per machine)
+.netlify
+
+# Cloudflare (wrangler state + local secrets)
+.wrangler
+.dev.vars*
+
+# Tests
+test-results
+playwright-report
+
+# zbox: guides are tracked. Never: secrets, run data, other projects kept for study.
+zbox/**/run/
+zbox/**/.env*
+zbox/sys-secrets/*
+!zbox/sys-secrets/README.md
+zbox/references/*
+!zbox/references/README.md
+# The UI kit becomes its own project (ui.grmlin.org).
+zbox/sys-design/ui-kit/grmlin-js/
+
+# Tools pulled beside grmlin/ (bun run grm:tool pull <name>). Each is its own
+# project with its own git; this repo is Grmlin only. `pull` adds new ones here.
+/umami/
+/beszel/
+/wacrm/
+/crm/
+/coolify/
+/openemoji/
+
+
+zbox/scrapyard/
+# Big asset folders (pull them, don't commit them).
+zbox/sys-design/openemoji/
+
+
+grmlin-mobiles/zbox/react-native/ai-talk
+grmlin-mobiles/zbox/react-native/store
+grmlin-mobiles/zbox/react-native/banking
+grmlin-mobiles/zbox/react-native/base
+grmlin-mobiles/zbox/react-native/fit
+grmlin-mobiles/zbox/react-native/food
+grmlin-mobiles/zbox/react-native/course
+grmlin-mobiles/zbox/react-native/chill
+grmlin-mobiles/zbox/react-native/travel 
+zbox/personal-not-from-grmlin
+
+

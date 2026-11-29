@@ -1,0 +1,351 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/dm-sans";
+
+@plugin "@tailwindcss/typography";
+
+@font-face {
+  font-family: "Cal Sans";
+  src: url("/fonts/CalSans-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================
+   The theme: every colour, font, radius and shadow lives here.
+   ============================================================
+   Components (packages/ui) only ever say "primary", "card", "shadow-sm",
+   "rounded-lg"; change a value below and the whole app follows.
+   The look follows Medusa's admin (MIT, github.com/medusajs/medusa): calm
+   zinc greys, hairline edges drawn with shadows, Inter at 13px.
+   The website has its own theme in app/website.css (scoped to .website).
+   Studio → Site edits --primary in :root (your brand colour). */
+
+:root {
+    --radius: 0.2rem; /* cards 8px, buttons and fields 6px (radius-md) */
+    /* Edges and depth. Each level carries its own 1px hairline, so components
+       need no border: 2xs a bare hairline, xs buttons and fields, sm cards,
+       md cards on hover, lg menus and popovers, xl/2xl dialogs. */
+    
+  --background: oklch(0.9851 0 0); /* #fafafa: the page */
+  --foreground: oklch(0.2103 0.0059 285.8852); /* #18181b */
+  --card: oklch(1 0 0); /* white cards on the grey page */
+  --card-foreground: oklch(0.2103 0.0059 285.8852);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2103 0.0059 285.8852);
+  --primary: oklch(0.7230 0.2190 149.5790); /* your green */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(1 0 0); /* white buttons with a hairline edge */
+  --secondary-foreground: oklch(0.2103 0.0059 285.8852);
+  --muted: oklch(0.9674 0.0013 286.3752); /* #f4f4f5: hover, tags */
+  --muted-foreground: oklch(0.5517 0.0138 285.9385); /* #71717a */
+  --accent: oklch(0.9674 0.0013 286.3752);
+  --accent-foreground: oklch(0.2103 0.0059 285.8852);
+  --destructive: oklch(0.5858 0.2220 17.5846); /* #e11d48 */
+  --destructive-foreground: oklch(1 0 0);
+  /* Amber: "saved, with a problem" (shared-save-feedback). Dark text on it for contrast. */
+  --warning: oklch(0.7686 0.1647 70.0804);
+  --warning-foreground: oklch(0.2103 0.0059 285.8852);
+  /* Status colours: dots, icons and short text. Each passes WCAG AA as text on the background. */
+  --warning-text: oklch(0.5550 0.1630 48.9980); /* amber text: --warning itself is too light to read */
+  --success: oklch(0.5080 0.1180 165.6120); /* green: good, paid, live */
+  --info: oklch(0.5000 0.1340 242.7490); /* blue: in progress */
+  --border: oklch(0.9197 0.0040 286.3202); /* #e4e4e7 */
+  --input: oklch(0.9197 0.0040 286.3202);
+  --ring: var(--primary);
+  --chart-1: oklch(0.8348 0.1302 160.9080);
+  --chart-2: oklch(0.6231 0.1880 259.8145);
+  --chart-3: oklch(0.6056 0.2189 292.7172);
+  --chart-4: oklch(0.7686 0.1647 70.0804);
+  --chart-5: oklch(0.6959 0.1491 162.4796);
+  --sidebar: oklch(0.9851 0 0);
+  --sidebar-foreground: oklch(0.4419 0.0146 285.7864); /* #52525b */
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.9674 0.0013 286.3752);
+  --sidebar-accent-foreground: oklch(0.2103 0.0059 285.8852);
+  --sidebar-border: oklch(0.9197 0.0040 286.3202);
+  --sidebar-ring: var(--primary);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --shadow-2xs: 0 0 0 1px oklch(0 0 0 / 0.08);
+  --shadow-xs: 0 1px 2px 0 oklch(0 0 0 / 0.12), 0 0 0 1px oklch(0 0 0 / 0.08);
+  --shadow-sm: 0 0 0 1px oklch(0 0 0 / 0.08), 0 1px 2px -1px oklch(0 0 0 / 0.08), 0 2px 4px 0 oklch(0 0 0 / 0.04);
+  --shadow: var(--shadow-sm);
+  --shadow-md: 0 0 0 1px oklch(0 0 0 / 0.08), 0 1px 2px -1px oklch(0 0 0 / 0.08), 0 2px 8px 0 oklch(0 0 0 / 0.1);
+  --shadow-lg: 0 0 0 1px oklch(0 0 0 / 0.08), 0 4px 8px 0 oklch(0 0 0 / 0.08), 0 8px 16px 0 oklch(0 0 0 / 0.08);
+  --shadow-xl: var(--shadow-lg);
+  --shadow-2xl: 0 0 0 1px oklch(0 0 0 / 0.08), 0 8px 16px 0 oklch(0 0 0 / 0.08), 0 16px 32px 0 oklch(0 0 0 / 0.08);
+  --tracking-normal: 0em;
+  /*--spacing: 0.22rem;*/
+}
+
+.dark {
+  --background: oklch(0.2103 0.0059 285.8852); /* #18181b */
+  --foreground: oklch(0.9674 0.0013 286.3752); /* #f4f4f5 */
+  --card: oklch(0.2401 0.0044 286.0); /* #212124 */
+  --card-foreground: oklch(0.9674 0.0013 286.3752);
+  --popover: oklch(0.2739 0.0055 286.0326); /* #27272a */
+  --popover-foreground: oklch(0.9674 0.0013 286.3752);
+  --primary: oklch(0.6270 0.1940 149.2140); /* your green, a step darker */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(1 0 0 / 0.04);
+  --secondary-foreground: oklch(0.9674 0.0013 286.3752);
+  --muted: oklch(0.2739 0.0055 286.0326);
+  --muted-foreground: oklch(0.7118 0.0129 286.0665); /* #a1a1aa */
+  --accent: oklch(1 0 0 / 0.08);
+  --accent-foreground: oklch(0.9674 0.0013 286.3752);
+  --destructive: oklch(0.7120 0.1940 13.4300); /* #fb7185 */
+  --destructive-foreground: oklch(1 0 0);
+  --warning: oklch(0.8369 0.1644 84.4286);
+  --warning-foreground: oklch(0.2103 0.0059 285.8852);
+  --warning-text: var(--warning);
+  --success: oklch(0.7650 0.1770 163.2230);
+  --info: oklch(0.7460 0.1600 232.6610);
+  --border: oklch(1 0 0 / 0.08);
+  --input: oklch(1 0 0 / 0.08);
+  --ring: oklch(0.8003 0.1821 151.7110);
+  --chart-1: oklch(0.8003 0.1821 151.7110);
+  --chart-2: oklch(0.7137 0.1434 254.6240);
+  --chart-3: oklch(0.7090 0.1592 293.5412);
+  --chart-4: oklch(0.8369 0.1644 84.4286);
+  --chart-5: oklch(0.7845 0.1325 181.9120);
+  --sidebar: oklch(0.2103 0.0059 285.8852);
+  --sidebar-foreground: oklch(0.7118 0.0129 286.0665);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(1 0 0 / 0.08);
+  --sidebar-accent-foreground: oklch(0.9674 0.0013 286.3752);
+  --sidebar-border: oklch(1 0 0 / 0.08);
+  --sidebar-ring: oklch(0.8003 0.1821 151.7110);
+  /* Dark edges: a faint light rim on top, a dark rim, a deeper drop. */
+  --shadow-2xs: 0 0 0 1px oklch(1 0 0 / 0.08);
+  --shadow-xs: 0 -1px 0 0 oklch(1 0 0 / 0.06), 0 0 0 1px oklch(1 0 0 / 0.06), 0 0 0 1px oklch(0.2739 0.0055 286.0326), 0 2px 2px 0 oklch(0 0 0 / 0.24);
+  --shadow-sm: 0 -1px 0 0 oklch(1 0 0 / 0.06), 0 0 0 1px oklch(1 0 0 / 0.06), 0 0 0 1px oklch(0.2739 0.0055 286.0326), 0 1px 2px 0 oklch(0 0 0 / 0.32), 0 2px 4px 0 oklch(0 0 0 / 0.32);
+  --shadow-md: 0 -1px 0 0 oklch(1 0 0 / 0.06), 0 0 0 1px oklch(1 0 0 / 0.06), 0 0 0 1px oklch(0.2739 0.0055 286.0326), 0 1px 4px 0 oklch(0 0 0 / 0.48), 0 2px 8px 0 oklch(0 0 0 / 0.48);
+  --shadow-lg: 0 -1px 0 0 oklch(1 0 0 / 0.04), 0 0 0 1px oklch(1 0 0 / 0.1), 0 4px 8px 0 oklch(0 0 0 / 0.32), 0 8px 16px 0 oklch(0 0 0 / 0.32);
+  --shadow-2xl: 0 -1px 0 0 oklch(1 0 0 / 0.04), 0 0 0 1px oklch(1 0 0 / 0.1), 0 4px 8px 0 oklch(0 0 0 / 0.32), 0 8px 16px 0 oklch(0 0 0 / 0.32);
+}
+
+/* Fonts with their own names (website headings, the Cal Sans accent). */
+@theme {
+  --font-display: "DM Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-text: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-cal: "Cal Sans", var(--font-sans);
+  --font-inter: "Inter Variable", sans-serif;
+  /* 13px body text: compact without feeling cramped (the website uses 14px). */
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-text: var(--warning-text);
+  --color-success: var(--success);
+  --color-info: var(--info);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow: var(--shadow);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+
+  --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
+  --tracking-tight: calc(var(--tracking-normal) - 0.025em);
+  --tracking-normal: var(--tracking-normal);
+  --tracking-wide: calc(var(--tracking-normal) + 0.025em);
+  --tracking-wider: calc(var(--tracking-normal) + 0.05em);
+  --tracking-widest: calc(var(--tracking-normal) + 0.1em);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    letter-spacing: var(--tracking-normal);
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* ── Shared shell utilities ─────────────────────────────────────────────── */
+
+/* Thin, theme-aware scrollbar for scroll containers (dialog bodies etc.). */
+@utility styled-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--border);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Grow the hit area of small controls to ~44px on touch screens without
+   changing their visual size. `position: relative` sits in :where() so an
+   explicit `fixed` / `absolute` on the element still wins. */
+@utility extend-touch-target {
+  @media (pointer: coarse) {
+    &:where(:not(.fixed, .absolute, .sticky)) {
+      position: relative;
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -8px;
+    }
+  }
+}
+
+/* Safe-area insets (notch, home indicator). 0px on desktop browsers.
+   Requires `viewport-fit=cover` in the viewport meta tag (root.tsx). */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@utility px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+@utility bottom-safe {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--safe-offset-bottom, 0px));
+}
+
+/* The website has its own theme: app/website.css (scoped to .website). */
+
+@utility container {
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+  @media (width >= 1400px) {
+    max-width: 1220px;
+  }
+}
+
+/* ── Content (MDX) ──────────────────────────────────────────────────────── */
+
+/* Shiki dual themes: colors come as CSS variables, picked by light/dark. */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background-color: transparent;
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark);
+}
+
+/* <Steps>: number each ### heading and hang it on the line. */
+.mdx-steps {
+  counter-reset: step;
+}
+.mdx-steps > h3 {
+  position: relative;
+  counter-increment: step;
+}
+.mdx-steps > h3::before {
+  content: counter(step);
+  position: absolute;
+  left: -3rem;
+  top: -0.1rem;
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* <FileTree>: indented list with folder/file markers. */
+.mdx-filetree ul {
+  list-style: none;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.mdx-filetree > ul {
+  padding-left: 0;
+}
+.mdx-filetree li {
+  margin: 0.15rem 0;
+}
+.mdx-filetree li::before {
+  content: "📄 ";
+}
+.mdx-filetree li:has(> ul)::before {
+  content: "📁 ";
+}
+
+/* The shell's loading bar (AppShell → NavigationProgress). */
+@keyframes grmlin-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}

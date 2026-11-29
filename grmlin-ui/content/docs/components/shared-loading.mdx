@@ -1,0 +1,42 @@
+---
+title: Shared Loading
+description: "A React loading state that says what's happening: waiting, offline or stuck, with a retry, instead of a bare spinner. Free, from Grmlin.js."
+---
+
+<ComponentPreview name="shared-loading-demo" />
+
+## Installation
+
+<CodeBlockCommand component="shared-loading" />
+
+## Usage
+
+```tsx
+import { SharedLoading } from "@/components/ui/shared-loading";
+
+<SharedLoading />                                   // a panel or section
+<SharedLoading fullPage />                          // a whole page
+<SharedLoading label="Loading invoices" onRetry={reload} reportHref="/support" />
+```
+
+## Three honest states
+
+| State | When | Shows |
+| --- | --- | --- |
+| Waiting | The first 12 seconds | A spinner, what's loading, "Waiting on the internet…" |
+| Offline | The browser reports no network | "You're offline", and it loads by itself when you're back |
+| Stuck | After 12 seconds | A counter, Try again (with `onRetry`) and Report a problem (with `reportHref`) |
+
+A blank panel or a lone spinner reads as broken, and people reload, which restarts the very request
+they were waiting on. Use one `SharedLoading` on every surface that waits, and a bare `Spinner` only
+inside a control (a button, a picker).
+
+It never pings another server to guess "your internet or our bug": a different host tests a different
+route, so it proves nothing about the request that is hanging.
+
+| Prop | What it does |
+| --- | --- |
+| `label` | What is loading, when "Loading…" is too vague |
+| `onRetry` | Re-runs the read: cheaper than a bug report, and it fixes most hangs |
+| `reportHref` | Your support page; the report link adds `?from=` with the screen's path |
+| `fullPage` | Fills the screen |

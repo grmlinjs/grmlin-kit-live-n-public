@@ -1,0 +1,58 @@
+---
+title: Menubar
+description: "A React menubar: a row of menus (File, Edit, View) like a desktop app, with submenus, checkboxes and shortcuts. Base UI and Tailwind, free to copy."
+links:
+  docs: https://base-ui.com/react/components/menubar
+  api: https://base-ui.com/react/components/menubar#api-reference
+---
+
+<ComponentPreview name="menubar-demo" />
+
+## Installation
+
+<CodeBlockCommand component="menubar" />
+
+## Migrating from Radix UI
+
+<Steps>
+  <Step>
+    <include>migration-steps/common.mdx</include>
+  </Step>
+  <Step>
+    ### Listening to Item Clicks
+
+    In Radix UI, you can listen to item clicks by passing a function to the `onSelect` prop.
+
+    ```tsx
+    <Menubar>
+      <MenubarMenu>
+        <MenubarTrigger>...</MenubarTrigger>
+        <MenubarContent>
+          // [!code highlight]
+          <MenubarMenuItem onSelect={() => { console.log("New Tab") }}>New Tab</MenubarMenuItem>
+          <MenubarMenuItem>New Window</MenubarMenuItem>
+          <MenubarMenuItem>New Private Window</MenubarMenuItem>
+          <MenubarMenuItem>Open File</MenubarMenuItem>
+        </MenubarContent>
+      </MenubarMenu>
+    </Menubar>
+    ```
+
+    In Base UI, you can do the same by passing a function to the `onClick` prop.
+
+    ```tsx
+    <Menubar>
+      <MenubarMenu>
+        <MenubarTrigger>...</MenubarTrigger>
+        <MenubarContent>
+          // [!code highlight]
+          <MenubarMenuItem onClick={() => { console.log("New Tab") }}>New Tab</MenubarMenuItem>
+          <MenubarMenuItem>New Window</MenubarMenuItem>
+          <MenubarMenuItem>New Private Window</MenubarMenuItem>
+          <MenubarMenuItem>Open File</MenubarMenuItem>
+        </MenubarContent>
+      </MenubarMenu>
+    </Menubar>
+    ```
+  </Step>
+</Steps>

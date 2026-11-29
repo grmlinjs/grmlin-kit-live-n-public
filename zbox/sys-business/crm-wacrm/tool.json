@@ -1,0 +1,8 @@
+{
+  "name": "wacrm",
+  "title": "WaCRM",
+  "summary": "WhatsApp CRM: conversations, contacts, pipelines, broadcasts",
+  "license": "MIT",
+  "homepage": "https://wacrm.tech",
+  "repo": "https://github.com/ArnasDon/wacrm"
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "shared-status-badge",
+  "title": "Shared Status Badge",
+  "description": "A status with a coloured dot: green good, orange needs attention, red broken.",
+  "files": [
+    {
+      "path": "app/registry/components/ui/shared-status-badge.tsx",
+      "content": "// A status with a coloured dot: \"● Active\", \"● Past due\", \"● Draft\".\n//   <StatusBadge tone=\"green\">Active</StatusBadge>\n// Tones are meaning, not decoration: green good, orange needs attention,\n// red broken, blue in progress, grey neutral or off.\nimport * as React from \"react\"\nimport { cn } from \"@/lib/utils\"\n\nconst DOT = {\n  green: \"bg-success\",\n  orange: \"bg-warning\",\n  red: \"bg-destructive\",\n  blue: \"bg-info\",\n  grey: \"bg-muted-foreground/60\",\n} as const\n\nexport type StatusTone = keyof typeof DOT\n\nfunction StatusBadge({\n  tone = \"grey\",\n  className,\n  children,\n  ...props\n}: React.ComponentProps<\"span\"> & { tone?: StatusTone }) {\n  return (\n    <span\n      data-slot=\"status-badge\"\n      data-tone={tone}\n      className={cn(\n        \"inline-flex h-6 w-fit shrink-0 items-center gap-1.5 rounded-md bg-card px-2 text-xs font-medium whitespace-nowrap text-foreground shadow-2xs\",\n        className\n      )}\n      {...props}\n    >\n      <span aria-hidden className={cn(\"size-1.5 rounded-full\", DOT[tone])} />\n      {children}\n    </span>\n  )\n}\n\nexport { StatusBadge }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

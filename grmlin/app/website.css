@@ -1,0 +1,522 @@
+/* ============================================================
+   The website theme. Only the public website uses it.
+   ============================================================
+   Imported by the website frame (website-frame-layout.tsx) and the docs
+   layout, so it loads with the website, blog, changelog, waitlist and docs
+   pages. Every rule sits under `.website`, the frame's outer element, so
+   nothing here can reach the app, Studio or the guest portal: those keep
+   app/app.css alone.
+
+   The look: an editorial grid. One 1150px column with hairline sides; the
+   page inside it is a stack of full-width bands (light, dark, the brand
+   colour). Huge Funnel Display titles, Funnel Sans text, square corners,
+   hairline rules, no shadows. Corner brackets mark the logo and the call to
+   action. Light and dark (.dark .website).
+
+   Colours: the brand colour is the app's --primary (Studio → Site edits it in
+   app/app.css), so the website and the app always agree. Text on it is ink,
+   which passes contrast on any bright brand colour.
+
+   Fonts (free, SIL Open Font License): Funnel Display (titles), Funnel Sans
+   (text, labels, buttons), JetBrains Mono (code and terminal panels). */
+
+@import "@fontsource-variable/funnel-display";
+@import "@fontsource-variable/funnel-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+.website {
+  /* ── Colours (light) ──────────────────────────────────────── */
+  --background: oklch(0.928 0.008 106.5); /* #EAEAE4 page */
+  --foreground: oklch(0.19 0.015 160); /* ink */
+  --card: oklch(0.96 0.005 106.5);
+  --card-foreground: oklch(0.19 0.015 160);
+  --popover: oklch(0.96 0.005 106.5);
+  --popover-foreground: oklch(0.19 0.015 160);
+  --muted: oklch(0.89 0.008 106.5);
+  --muted-foreground: oklch(0.44 0.012 160);
+  --accent: oklch(0.89 0.008 106.5);
+  --accent-foreground: oklch(0.19 0.015 160);
+  --secondary: oklch(0.89 0.008 106.5);
+  --secondary-foreground: oklch(0.19 0.015 160);
+  --primary-foreground: oklch(0.16 0.015 160);
+  --border: color-mix(in oklch, var(--foreground) 20%, transparent);
+  --input: color-mix(in oklch, var(--foreground) 30%, transparent);
+  --ring: var(--primary);
+
+  /* Website-only names. */
+  --web-ink: var(--foreground);
+  --web-line: color-mix(in oklch, var(--web-ink) 20%, transparent);
+  --web-text: color-mix(in oklch, var(--foreground) 78%, transparent);
+  --web-dark: oklch(0.19 0.015 160); /* dark bands */
+  --web-dark-2: oklch(0.15 0.012 160); /* panels inside dark bands */
+  --web-paper: oklch(0.96 0.005 106.5);
+  --web-mark: oklch(0.8 0.15 75); /* the highlighter behind key words */
+  --web-dots: var(--primary);
+  --web-primary-text: color-mix(in oklch, var(--primary) 55%, black);
+  /* Kept for older markup. */
+  --web-rail: var(--web-line);
+
+  --radius: 0px;
+  --web-header: 4rem;
+  --web-pad: 2.5rem; /* inside the column */
+
+  --font-display:
+    "Funnel Display Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-text: "Funnel Sans Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-text);
+  --font-label: var(--font-text);
+  --font-mono:
+    "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-text);
+  font-size: 1rem;
+}
+
+.dark .website {
+  --background: oklch(0.15 0.01 160);
+  --foreground: oklch(0.928 0.008 106.5);
+  --card: oklch(0.19 0.012 160);
+  --card-foreground: oklch(0.928 0.008 106.5);
+  --popover: oklch(0.19 0.012 160);
+  --popover-foreground: oklch(0.928 0.008 106.5);
+  --muted: oklch(0.23 0.012 160);
+  --muted-foreground: oklch(0.72 0.01 160);
+  --accent: oklch(0.23 0.012 160);
+  --accent-foreground: oklch(0.928 0.008 106.5);
+  --secondary: oklch(0.23 0.012 160);
+  --secondary-foreground: oklch(0.928 0.008 106.5);
+  --web-dark: oklch(0.2 0.014 160);
+  --web-dark-2: oklch(0.13 0.01 160);
+  --web-paper: oklch(0.18 0.011 160);
+  --web-primary-text: var(--primary);
+}
+
+/* ── Dark bands ────────────────────────────────────────────────
+   Dark in both themes (a step lighter than the page in dark mode). They
+   re-point the colour names, so the text, lines and buttons inside follow. */
+.website .web-dark,
+.website .web-ink,
+.website [data-slot="card"][data-highlight] {
+  --background: var(--web-dark);
+  --foreground: oklch(0.928 0.008 106.5);
+  --card: var(--web-dark-2);
+  --card-foreground: oklch(0.928 0.008 106.5);
+  --muted: oklch(0.25 0.014 160);
+  --muted-foreground: oklch(0.74 0.01 160);
+  --accent: oklch(0.25 0.014 160);
+  --accent-foreground: oklch(0.928 0.008 106.5);
+  --secondary: oklch(0.25 0.014 160);
+  --secondary-foreground: oklch(0.928 0.008 106.5);
+  --web-ink: oklch(0.928 0.008 106.5);
+  --web-text: color-mix(in oklch, oklch(0.928 0.008 106.5) 78%, transparent);
+  --web-primary-text: var(--primary);
+  /* Lines are worked out where they're declared: re-declare them here, or a
+     dark band inherits the page's dark lines. */
+  --web-line: color-mix(in oklch, oklch(0.928 0.008 106.5) 20%, transparent);
+  --border: var(--web-line);
+  --input: color-mix(in oklch, oklch(0.928 0.008 106.5) 30%, transparent);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* The brand-colour band: ink text, ink lines, dark panels inside. */
+.website .web-accent {
+  --background: var(--primary);
+  --foreground: oklch(0.16 0.015 160);
+  --muted-foreground: color-mix(
+    in oklch,
+    oklch(0.16 0.015 160) 75%,
+    transparent
+  );
+  --web-ink: oklch(0.16 0.015 160);
+  --web-text: color-mix(in oklch, oklch(0.16 0.015 160) 85%, transparent);
+  --web-primary-text: oklch(0.16 0.015 160);
+  --web-line: color-mix(in oklch, oklch(0.16 0.015 160) 30%, transparent);
+  --border: var(--web-line);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* Layout, type and the web-* classes sit in Tailwind's components layer, so a
+   utility class on the same element (bg-*, text-*, font-*) still wins. */
+@layer components {
+  /* The column: 1150px with hairline sides. Every band and the header use it. */
+  .website .web-container {
+    width: 100%;
+    max-width: 71.875rem;
+    margin-inline: auto;
+    border-inline: 1px solid var(--web-line);
+  }
+  .website .web-pad {
+    padding-inline: 1.25rem;
+  }
+  @media (width >= 48rem) {
+    .website .web-pad {
+      padding-inline: var(--web-pad);
+    }
+  }
+  .website .web-paper {
+    background-color: var(--web-paper);
+  }
+
+  /* A hairline rule above an item (lists, steps, columns). */
+  .website .web-rule {
+    border-top: 1px solid var(--web-line);
+    padding-top: 1.75rem;
+  }
+
+  /* A boxed panel: hairline edge, no shadow. */
+  .website .web-card,
+  .website .web-frame {
+    border: 1px solid var(--web-line);
+    background: var(--card);
+    color: var(--card-foreground);
+  }
+
+  /* A grid of cells split by hairlines: put it on the grid; cells fill. */
+  .website .web-tiles {
+    display: grid;
+    gap: 1px;
+    background: var(--web-line);
+    border: 1px solid var(--web-line);
+  }
+  .website .web-tiles > * {
+    background: var(--background);
+  }
+
+  /* A cell or link that fills with the brand colour on hover and focus. */
+  .website .web-tile-link {
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+  .website .web-tile-link:hover,
+  .website .web-tile-link:focus-visible {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    outline: none;
+  }
+
+  /* Corner brackets: four small L's at the corners (the logo, the CTA). */
+  .website .web-brackets {
+    position: relative;
+  }
+  .website .web-brackets::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    --c: var(--web-primary-text);
+    background:
+      linear-gradient(var(--c), var(--c)) top left / 10px 1.5px no-repeat,
+      linear-gradient(var(--c), var(--c)) top left / 1.5px 10px no-repeat,
+      linear-gradient(var(--c), var(--c)) top right / 10px 1.5px no-repeat,
+      linear-gradient(var(--c), var(--c)) top right / 1.5px 10px no-repeat,
+      linear-gradient(var(--c), var(--c)) bottom left / 10px 1.5px no-repeat,
+      linear-gradient(var(--c), var(--c)) bottom left / 1.5px 10px no-repeat,
+      linear-gradient(var(--c), var(--c)) bottom right / 10px 1.5px no-repeat,
+      linear-gradient(var(--c), var(--c)) bottom right / 1.5px 10px no-repeat;
+  }
+
+  /* A soft glow of the brand colour and amber behind dark bands. */
+  .website .web-glow {
+    background:
+      radial-gradient(
+        60% 55% at 82% 88%,
+        color-mix(in oklch, var(--web-mark) 42%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        70% 60% at 12% 100%,
+        color-mix(in oklch, var(--primary) 38%, transparent),
+        transparent 70%
+      ),
+      var(--web-dark);
+  }
+
+  /* ── Type ──────────────────────────────────────────────── */
+  .website :where(h1, h2, .font-display, .web-display) {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 0.95;
+  }
+  .website :where(h3, h4) {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  /* Title sizes: hero, big, medium, section. */
+  .website .web-title-xl {
+    font-size: clamp(3rem, 8.6vw, 7.6rem);
+    text-transform: uppercase;
+    line-height: 0.88;
+    letter-spacing: -0.03em;
+  }
+  .website .web-title-l {
+    font-size: clamp(2.5rem, 7vw, 6.5rem);
+    line-height: 0.95;
+  }
+  .website .web-title-m {
+    font-size: clamp(2.25rem, 5.5vw, 5.25rem);
+    line-height: 0.95;
+  }
+  .website .web-title-s {
+    font-size: clamp(2rem, 4.2vw, 3.75rem);
+    line-height: 1;
+  }
+
+  /* The highlighter behind key words in a title. */
+  .website .web-mark {
+    background: var(--web-mark);
+    color: oklch(0.16 0.015 160);
+    padding-inline: 0.06em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* Capital-letter labels: nav links, kickers, small links. */
+  .website .web-label,
+  .website .web-mono {
+    font-family: var(--font-label);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .website .web-code {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+  .website :where(code, pre, kbd, samp) {
+    font-family: var(--font-mono);
+  }
+
+  .website .web-link {
+    color: var(--web-primary-text);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+    text-decoration-thickness: 1px;
+  }
+  .website .web-arrow-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--web-primary-text);
+    font-size: 1.0625rem;
+  }
+  .website .web-arrow-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  .website ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .website :where(h2, h3)[id],
+  .website section[id] {
+    scroll-margin-top: calc(var(--web-header) + 1rem);
+  }
+
+  @keyframes web-enter {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .website .web-enter {
+    animation: web-enter 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .website .web-enter-2 {
+    animation-delay: 150ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .website .web-enter {
+      animation: none;
+    }
+  }
+}
+
+/* ── Controls ──────────────────────────────────────────────────
+   The shared components (packages/ui), restyled for the website only. */
+
+.website [data-slot="button"] {
+  border-radius: 0;
+  border: 1px solid transparent;
+  font-family: var(--font-label);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  background-image: none;
+  box-shadow: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+.website [data-slot="button"]:where([data-size="default"], :not([data-size])) {
+  height: 2.875rem;
+  padding-inline: 1.375rem;
+  font-size: 0.9375rem;
+}
+.website [data-slot="button"]:where([data-size="lg"]) {
+  height: 3.25rem;
+  padding-inline: 1.5rem;
+  font-size: 1rem;
+}
+.website [data-slot="button"]:where([data-size="sm"]) {
+  height: 2.25rem;
+  padding-inline: 0.875rem;
+  font-size: 0.8125rem;
+}
+.website [data-slot="button"]:where([data-size^="icon"]):hover {
+  background: var(--muted);
+}
+.website [data-slot="button"]:where([data-variant="default"]) {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.website [data-slot="button"]:where([data-variant="default"]):hover {
+  background-color: color-mix(in oklch, var(--primary) 85%, white);
+}
+.website
+  [data-slot="button"]:where(
+    [data-variant="outline"],
+    [data-variant="secondary"]
+  ) {
+  background-color: transparent;
+  color: var(--foreground);
+  border-color: color-mix(in oklch, var(--web-ink) 45%, transparent);
+}
+.website
+  [data-slot="button"]:where(
+    [data-variant="outline"],
+    [data-variant="secondary"]
+  ):hover {
+  border-color: var(--web-ink);
+  background-color: color-mix(in oklch, var(--web-ink) 8%, transparent);
+}
+.website
+  [data-slot="button"]:where([data-variant="ghost"], [data-variant="link"]) {
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.website
+  :where(
+    [data-slot="input"],
+    [data-slot="textarea"],
+    [data-slot="select-trigger"]
+  ) {
+  border-radius: 0;
+  border: 1px solid var(--input);
+  background: var(--card);
+  box-shadow: none;
+  font-size: 1rem;
+}
+.website
+  :where(
+    [data-slot="input"],
+    [data-slot="textarea"],
+    [data-slot="select-trigger"]
+  ):focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.website [data-slot="input"],
+.website [data-slot="select-trigger"] {
+  height: 2.875rem;
+}
+
+.website [data-slot="card"] {
+  border-radius: 0;
+  border: 1px solid var(--web-line);
+  box-shadow: none;
+}
+.website [data-slot="card"][data-highlight] {
+  outline: none;
+}
+
+/* Plan prices: the amount large, in the display face. */
+.website .web-price {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--foreground);
+}
+.website .web-price span {
+  font-family: var(--font-text);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--muted-foreground);
+}
+
+/* Tabs: a row of cells split by hairlines; the chosen one is filled. */
+.website [data-slot="tabs-list"] {
+  height: auto;
+  gap: 0;
+  border-radius: 0;
+  border: 1px solid var(--web-line);
+  background: transparent;
+  padding: 0;
+}
+.website [data-slot="tabs-trigger"] {
+  border-radius: 0;
+  border: 0;
+  padding: 0.75rem 1.25rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--web-text);
+}
+.website [data-slot="tabs-trigger"] + [data-slot="tabs-trigger"] {
+  border-left: 1px solid var(--web-line);
+}
+.website [data-slot="tabs-trigger"][data-active] {
+  background: var(--foreground);
+  color: var(--background);
+  box-shadow: none;
+}
+
+.website [data-slot="accordion-item"] {
+  border-color: var(--web-line);
+}
+.website [data-slot="accordion-trigger"] {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  padding-block: 1.25rem;
+}
+.website [data-slot="accordion-content"] {
+  font-size: 1rem;
+  color: var(--web-text);
+}
+
+.website [data-slot="badge"] {
+  border-radius: 0;
+  font-family: var(--font-label);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* Square corners everywhere, even on markup that asks for rounding
+   (shared components, module pages). */
+.website [class*="rounded"],
+.website [class*="rounded"]::before,
+.website [class*="rounded"]::after {
+  border-radius: 0;
+}

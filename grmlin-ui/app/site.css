@@ -1,0 +1,245 @@
+/* Grmlin UI's styles.
+   1. Grmlin's theme, the same file as grmlin/app/app.css (keep them identical).
+   2. Fumadocs' docs layout, which reads the same shadcn colour names.
+   3. The kit site's own extras. */
+@import "./app.css";
+@import "fumadocs-ui/css/shadcn.css";
+@import "fumadocs-ui/css/preset.css";
+@import "@fontsource-variable/funnel-display";
+@import "@fontsource-variable/funnel-sans";
+
+/* Grmlin's theme loads Tailwind's typography plugin, whose fixed greys would beat Fumadocs'
+   prose colours (dark headings on a dark page). Point them at the theme instead. */
+.prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--foreground);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--muted-foreground);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--border);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-kbd: var(--foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: var(--foreground);
+  --tw-prose-pre-bg: var(--muted);
+  --tw-prose-th-borders: var(--border);
+  --tw-prose-td-borders: var(--border);
+}
+/* Headings are anchor links (for #section URLs): no underline. */
+.prose :where(h1, h2, h3, h4, h5, h6) a {
+  text-decoration: none;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  33% {
+    transform: translateY(-10px);
+  }
+  66% {
+    transform: translateY(5px);
+  }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+  -webkit-font-smoothing: antialiased;
+}
+
+.shiki:not(.not-fumadocs-codeblock *)[data-line-numbers] code .line {
+  padding-left: calc(var(--padding-left) + 10 * var(--spacing));
+  @apply border-l-2 border-transparent;
+}
+.shiki:not(.not-fumadocs-codeblock *)[data-line-numbers] code .line::after {
+  @apply left-2 text-right w-[4ch] pr-2;
+}
+.shiki:not(.not-fumadocs-codeblock *) code .diff.remove,
+.shiki:not(.not-fumadocs-codeblock *) code .diff.add {
+  @apply opacity-100;
+}
+
+.shiki:not(.not-fumadocs-codeblock *) code .line.highlighted {
+  @apply bg-primary/5 border-primary/60;
+}
+
+
+/* ── The site around the components, in grmlin.org's flat style ──────────
+   A warm page, ink text, hairline rules, square corners, no shadows, Funnel
+   Display titles and Funnel Sans labels, corner brackets on the logo. Only the
+   chrome (Fumadocs' colour names and its #nd-* parts) and the home page: the
+   components themselves keep Grmlin's app theme (app.css, kept identical to
+   grmlin/app/app.css). */
+:root {
+  --grm-ink: oklch(0.19 0.015 160);
+  --grm-line: color-mix(in oklch, var(--grm-ink) 20%, transparent);
+  --grm-brand: oklch(0.723 0.219 149.579);
+  --grm-brand-text: oklch(0.45 0.13 150);
+  --grm-dark: oklch(0.19 0.015 160);
+  --grm-display: "Funnel Display Variable", "Helvetica Neue", Arial, sans-serif;
+  --grm-label: "Funnel Sans Variable", "Helvetica Neue", Arial, sans-serif;
+  --color-fd-background: oklch(0.928 0.008 106.5);
+  --color-fd-foreground: oklch(0.19 0.015 160);
+  --color-fd-muted: oklch(0.89 0.008 106.5);
+  --color-fd-muted-foreground: oklch(0.44 0.012 160);
+  --color-fd-popover: oklch(0.96 0.005 106.5);
+  --color-fd-popover-foreground: oklch(0.19 0.015 160);
+  --color-fd-card: oklch(0.96 0.005 106.5);
+  --color-fd-card-foreground: oklch(0.19 0.015 160);
+  --color-fd-border: var(--grm-line);
+  --color-fd-primary: oklch(0.45 0.13 150);
+  --color-fd-primary-foreground: oklch(0.928 0.008 106.5);
+  --color-fd-secondary: oklch(0.96 0.005 106.5);
+  --color-fd-secondary-foreground: oklch(0.19 0.015 160);
+  --color-fd-accent: oklch(0.89 0.008 106.5);
+  --color-fd-accent-foreground: oklch(0.19 0.015 160);
+  --color-fd-ring: var(--grm-brand);
+}
+.dark {
+  --grm-ink: oklch(0.928 0.008 106.5);
+  --grm-line: color-mix(in oklch, var(--grm-ink) 18%, transparent);
+  --grm-brand-text: var(--grm-brand);
+  --grm-dark: oklch(0.2 0.014 160);
+  --color-fd-background: oklch(0.15 0.01 160);
+  --color-fd-foreground: oklch(0.928 0.008 106.5);
+  --color-fd-muted: oklch(0.23 0.012 160);
+  --color-fd-muted-foreground: oklch(0.72 0.01 160);
+  --color-fd-popover: oklch(0.19 0.012 160);
+  --color-fd-popover-foreground: oklch(0.928 0.008 106.5);
+  --color-fd-card: oklch(0.19 0.012 160);
+  --color-fd-card-foreground: oklch(0.928 0.008 106.5);
+  --color-fd-primary: var(--grm-brand);
+  --color-fd-primary-foreground: oklch(0.16 0.015 160);
+  --color-fd-secondary: oklch(0.19 0.012 160);
+  --color-fd-secondary-foreground: oklch(0.928 0.008 106.5);
+  --color-fd-accent: oklch(0.23 0.012 160);
+  --color-fd-accent-foreground: oklch(0.928 0.008 106.5);
+}
+html {
+  font-family: var(--grm-label);
+}
+
+:is(#nd-nav, #nd-subnav, #nd-sidebar, #nd-toc) {
+  border-color: var(--grm-line);
+}
+:is(#nd-nav, #nd-subnav, #nd-sidebar, #nd-toc),
+:is(#nd-nav, #nd-subnav, #nd-sidebar, #nd-toc) * {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+#nd-sidebar :is(a, button)[data-active="true"] {
+  background: var(--grm-ink);
+  color: var(--color-fd-background);
+}
+#nd-sidebar p,
+#nd-toc #nd-toc-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-fd-muted-foreground);
+}
+#nd-page :is(h1, h2, h3) {
+  font-family: var(--grm-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+#nd-page > h1,
+#nd-page article > h1 {
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+#nd-nav button[data-search],
+#nd-sidebar button[data-search],
+button[data-search-full] {
+  border: 1px solid var(--grm-line);
+  box-shadow: none;
+}
+
+/* The home page: a dark hero band, flat buttons. */
+.grm-hero {
+  background:
+    radial-gradient(60% 55% at 85% 90%, oklch(0.8 0.15 75 / 0.38), transparent 70%),
+    radial-gradient(70% 60% at 10% 100%, oklch(0.723 0.219 149.579 / 0.35), transparent 70%),
+    var(--grm-dark);
+  color: oklch(0.928 0.008 106.5);
+  border: 1px solid var(--grm-line);
+}
+.grm-hero,
+.grm-hero * {
+  border-radius: 0 !important;
+}
+.grm-hero-title {
+  font-family: var(--grm-display);
+  font-weight: 600;
+  font-size: clamp(2.75rem, 7.5vw, 6.5rem);
+  line-height: 0.88;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+.grm-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding-inline: 1.4rem;
+  border: 1px solid oklch(0.928 0.008 106.5 / 0.45);
+  color: oklch(0.928 0.008 106.5);
+  font-family: var(--grm-label);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.grm-button:hover {
+  border-color: oklch(0.928 0.008 106.5);
+  background: oklch(0.928 0.008 106.5 / 0.08);
+}
+.grm-button.primary {
+  border-color: var(--grm-brand);
+  background: var(--grm-brand);
+  color: oklch(0.16 0.015 160);
+}
+.grm-button.primary:hover {
+  background: color-mix(in oklch, var(--grm-brand) 85%, white);
+}
+.grm-label {
+  font-family: var(--grm-label);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+/* Corner brackets: four small L's at the corners (the logo in the top bar). */
+.grm-brackets {
+  position: relative;
+}
+.grm-brackets::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  --c: var(--grm-brand-text);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 10px 1.5px no-repeat,
+    linear-gradient(var(--c), var(--c)) top left / 1.5px 10px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 10px 1.5px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 1.5px 10px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 10px 1.5px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 1.5px 10px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 10px 1.5px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 1.5px 10px no-repeat;
+}
+#nd-sidebar .grm-brackets {
+  padding-inline: 0;
+}
+#nd-sidebar .grm-brackets::before {
+  display: none;
+}

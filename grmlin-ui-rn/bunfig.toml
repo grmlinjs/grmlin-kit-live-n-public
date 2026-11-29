@@ -1,0 +1,4 @@
+# Bun for the whole workspace. React Native and Expo (Metro) expect packages hoisted
+# into the root node_modules, as pnpm's node-linker=hoisted did before.
+[install]
+linker = "hoisted"

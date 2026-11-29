@@ -1,0 +1,15 @@
+{
+  "defaultOpen": true,
+  "pages": [
+    "---Grmlin parts---",
+    "dialog-grmlin",
+    "dialog-large",
+    "shared-loading",
+    "shared-save-feedback",
+    "shared-section-card",
+    "shared-status-badge",
+    "---Primitives---",
+    "...",
+    "!migration-steps"
+  ]
+}

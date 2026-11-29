@@ -1,0 +1,49 @@
+---
+title: Shared Section Card
+description: "The React card every Grmlin app page is built from: a header row, rows split by thin lines and a quiet empty state. Free to copy."
+---
+
+<ComponentPreview name="shared-section-card-demo" />
+
+## Installation
+
+<CodeBlockCommand component="shared-section-card" />
+
+## Usage
+
+```tsx
+import {
+  Section,
+  SectionContent,
+  SectionEmpty,
+  SectionRow,
+} from "@/components/ui/shared-section-card";
+
+<Section title="General" description="Your space's name and address." actions={<Button>Edit</Button>}>
+  <SectionRow label="Name">Acme Studio</SectionRow>
+  <SectionRow label="Address">/space/acme</SectionRow>
+</Section>
+
+<Section title="Sites" toolbar={<SearchField />} flush>
+  <Table>…</Table>
+</Section>
+```
+
+## Why one card
+
+Every page in Grmlin is a stack of these. When every card has the same header row, the same 24px
+edge and the same empty state, people stop reading the layout and read the content.
+
+| Part | Use it for |
+| --- | --- |
+| `Section` | The card: `title`, `description`, `actions`, an optional `toolbar` and `footer`. `flush` lets a table run edge to edge. |
+| `SectionRow` | A label on the left, its value or control on the right (`hint` adds a line under the label). |
+| `SectionContent` | A padded block for a form or text. |
+| `SectionEmpty` | The quiet "nothing here yet" state, with an optional `action`. Empty never looks like loading. |
+
+## Empty state
+
+<ComponentPreview name="shared-section-card-empty" />
+
+A card with nothing in it yet says so plainly, and says what will fill it. A list that's still
+loading shows `SharedLoading` instead, so empty and waiting never look the same.

@@ -1,0 +1,109 @@
+---
+title: Dialog Grmlin
+description: "Grmlin's dialog for almost everything: full screen on phones, a centred box on desktop, your logo in the header, and the back button closes it. React, free."
+---
+
+<ComponentPreview name="dialog-grmlin-demo" />
+
+## Installation
+
+<CodeBlockCommand component="shared-fullscreen-dialog" />
+
+The layout helpers (body, heading, sticky-footer form, confirm body) and the confirm dialog:
+
+<CodeBlockCommand component="shared-dialog-layout" />
+
+<CodeBlockCommand component="shared-confirm-dialog" />
+
+## Which dialog?
+
+| Dialog | Use it for | On a phone |
+| --- | --- | --- |
+| [Dialog Small](/docs/components/dialog) | A short message or a quick yes/no | A small box in the middle |
+| [Dialog Grmlin](/docs/components/dialog-grmlin) | **Almost everything**: forms, pickers, help, confirmations, the mobile menu | Full screen, the back button closes it |
+| [Dialog Large](/docs/components/dialog-large) | Wide content: tables, multi-column forms, side-by-side detail | Full screen, the back button closes it |
+
+Grmlin apps use **Dialog Grmlin** by default. Side sheets and drawers feel cramped on phones; a
+full-screen surface doesn't, and on desktop it becomes a normal centred box.
+
+## Usage
+
+```tsx
+import { SharedDialogBody, SharedDialogHeading } from "@/components/ui/shared-dialog-layout";
+import { SharedFullscreenDialog } from "@/components/ui/shared-fullscreen-dialog";
+
+const [open, setOpen] = React.useState(false);
+
+<SharedFullscreenDialog
+  open={open}
+  onOpenChange={setOpen}
+  trigger={<span>Edit profile</span>}
+  triggerClassName={buttonVariants({ variant: "outline" })}
+  historyKey="editProfile"
+>
+  <SharedDialogBody>
+    <SharedDialogHeading title="Edit profile" description="Your name and email." />
+    {/* fields */}
+  </SharedDialogBody>
+</SharedFullscreenDialog>
+```
+
+To open it from code instead of a button, pass `trigger={<span />}` and `triggerClassName="hidden"`,
+then set `open` yourself.
+
+## Examples
+
+### A form with a pinned footer
+
+`SharedDialogForm` scrolls the fields and keeps the buttons at the bottom, clear of the small close
+button.
+
+<ComponentPreview name="dialog-grmlin-form" />
+
+### Confirm
+
+`useConfirm()` replaces `window.confirm()`: it returns a promise that's `true` when the person
+confirms. Wrap your app in `<ConfirmProvider>` once.
+
+<ComponentPreview name="dialog-grmlin-confirm" />
+
+```tsx
+const confirm = useConfirm();
+
+if (await confirm({ title: "Delete this project?", destructive: true })) {
+  await deleteProject();
+}
+```
+
+## Props
+
+| Prop | What it does |
+| --- | --- |
+| `open`, `onOpenChange` | Controlled open state |
+| `trigger` | What opens it. It's wrapped in a button, styled by `triggerClassName` |
+| `triggerClassName` | Classes for that button, e.g. `buttonVariants()`; `"hidden"` to open from code |
+| `historyKey` | A history entry, so the phone's back button closes the dialog |
+| `headerContent` | Extra content in the header, between the logo and the close button |
+
+## Layout helpers
+
+| Helper | What it gives you |
+| --- | --- |
+| `SharedDialogBody` | The scrolling area and a centred column (`width`: `standard`, `help` or `large`) |
+| `SharedDialogHeading` | Title and description at the top |
+| `SharedDialogForm` | A form whose fields scroll and whose footer stays pinned |
+| `SharedConfirmBody` | A confirm prompt: heading, Cancel and Confirm |
+
+## Your logo
+
+The header shows your logo when your app is wrapped in `UiBrand`:
+
+```tsx
+import { UiBrand } from "@/components/ui/shared-brand-provider";
+
+<UiBrand logo={<img src="/logo.svg" alt="Acme" className="h-6" />}>
+  <App />
+</UiBrand>
+```
+
+Without it, the header shows only the close button.

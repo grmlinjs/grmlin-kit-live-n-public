@@ -1,0 +1,35 @@
+---
+title: Dialog Small
+description: "A React dialog (modal) over the page with a title, content and buttons; focus stays inside until it closes. Built on Base UI and Tailwind CSS, free to copy."
+links:
+  docs: https://base-ui.com/react/components/dialog
+  api: https://base-ui.com/react/components/dialog#api-reference
+---
+
+<ComponentPreview name="dialog-demo" />
+
+A small box in the middle of the screen, at every size. Good for a short message or a quick
+yes/no. For anything with a form or more content, use [Dialog Grmlin](/docs/components/dialog-grmlin).
+
+## Which dialog?
+
+| Dialog | Use it for | On a phone |
+| --- | --- | --- |
+| [Dialog Small](/docs/components/dialog) | A short message or a quick yes/no | A small box in the middle |
+| [Dialog Grmlin](/docs/components/dialog-grmlin) | **Almost everything**: forms, pickers, help, confirmations, the mobile menu | Full screen, the back button closes it |
+| [Dialog Large](/docs/components/dialog-large) | Wide content: tables, multi-column forms, side-by-side detail | Full screen, the back button closes it |
+
+Grmlin apps use **Dialog Grmlin** by default. Side sheets and drawers feel cramped on phones; a
+full-screen surface doesn't, and on desktop it becomes a normal centred box.
+
+## Installation
+
+<CodeBlockCommand component="dialog" />
+
+## Migrating from Radix UI
+
+<Steps>
+  <Step>
+    <include>migration-steps/common.mdx</include>
+  </Step>
+</Steps>

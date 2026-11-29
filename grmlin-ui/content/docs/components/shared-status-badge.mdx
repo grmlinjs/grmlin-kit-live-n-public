@@ -1,0 +1,31 @@
+---
+title: Shared Status Badge
+description: "A React status badge with a coloured dot: green for good, orange for needs attention, red for broken. Built with Tailwind CSS, free, from Grmlin.js."
+---
+
+<ComponentPreview name="shared-status-badge-demo" />
+
+## Installation
+
+<CodeBlockCommand component="shared-status-badge" />
+
+## Usage
+
+```tsx
+import { StatusBadge } from "@/components/ui/shared-status-badge";
+
+<StatusBadge tone="green">Active</StatusBadge>
+```
+
+## One meaning per colour
+
+| Tone | Means |
+| --- | --- |
+| `green` | Good: active, paid, live |
+| `orange` | Needs attention: past due, expiring |
+| `red` | Broken: failed, cancelled |
+| `blue` | In progress: pending, sending |
+| `grey` | Off: draft, archived (the default) |
+
+Keep the word next to the dot: colour alone doesn't reach everyone. Wrap it once per domain
+(`SubscriptionStatus`, `TicketStatusBadge`) so every page maps the same status to the same tone.

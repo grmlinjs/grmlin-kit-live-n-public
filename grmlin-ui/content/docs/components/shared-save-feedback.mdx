@@ -1,0 +1,61 @@
+---
+title: Shared Save Feedback
+description: "React save feedback, full screen: a green tick, amber for 'saved, with a problem', or a red cross with the reason. Free, from Grmlin.js."
+---
+
+<ComponentPreview name="shared-save-feedback-demo" />
+
+## Installation
+
+<CodeBlockCommand component="shared-save-feedback" />
+
+## Usage
+
+Wrap your app once:
+
+```tsx
+import { SaveFeedbackProvider } from "@/components/ui/shared-save-feedback";
+
+<SaveFeedbackProvider>
+  <App />
+</SaveFeedbackProvider>
+```
+
+Then run a save through it:
+
+```tsx
+const save = useSaveFeedback();
+
+await save(() => api.updateProfile(form)); // green tick, or a red cross if it throws
+
+await save(async () => {
+  const r = await api.invite(email);
+  return r.emailSent ? undefined : { warning: "Invite created, but the email wasn't sent." };
+}); // amber when it returns a warning
+```
+
+`save()` returns `true` when it saved (with or without a warning), so you can close the form, and
+`false` when it failed, so you keep it open.
+
+## The answers
+
+| Answer | Looks like | Closes |
+| --- | --- | --- |
+| Saving | A short full-page flash with a spinner | When the save finishes |
+| Saved | Green tick, and your message | By itself, after about a second |
+| Saved, with a problem | Amber, and what needs attention | By itself, after a few seconds |
+| Not saved | Red cross, and why | When the person closes it (Escape works), with Try again |
+
+A toast in a corner is easy to miss, and a field that silently didn't save is how people lose work.
+The failed answer stays until it's read, and only it takes focus, because it's the one that needs a
+decision.
+
+For saves that aren't one function (a form action), drive it yourself with `useSaveFlash()`:
+`saving()`, `saved(message?)`, `warning(message)`, `failed(message)`, `close()`.
+
+The amber uses a `--warning` theme colour; add it to your theme if you don't have one:
+
+```css
+--warning: oklch(0.7686 0.1647 70.0804);
+--warning-foreground: oklch(0.2103 0.0059 285.8852);
+```

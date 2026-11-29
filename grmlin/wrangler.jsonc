@@ -1,0 +1,28 @@
+// Cloudflare Workers settings (grmlin.config.ts → target "cloudflare").
+// `bun run build` fills in the rest for you: main (the Worker), assets
+// (build/client), cron triggers (grmlin.config.ts → cron) and NODE_ENV.
+// Then: `bunx wrangler deploy`.
+//
+// Secrets (DATABASE_URL, BETTER_AUTH_SECRET, …) never go in this file:
+//   bunx wrangler secret put DATABASE_URL
+// or Cloudflare dashboard → Workers → grmlin → Settings → Variables.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "grmlin",
+  "compatibility_date": "2026-11-01",
+  // process.env, node:crypto, pg… (and populates process.env from vars/secrets)
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Non-secret settings. Secrets: `wrangler secret put <NAME>`.
+  "vars": {
+    "APP_URL": "https://grmlin.org",
+  },
+
+  // Your domain. Sites (modules.sites) need the wildcard route as well, plus
+  // a proxied wildcard DNS record (* → your worker) in the zone.
+  // "routes": [
+  //   { "pattern": "grmlin.org", "custom_domain": true },
+  //   { "pattern": "*.grmlin.org/*", "zone_name": "grmlin.org" },
+  // ],
+}

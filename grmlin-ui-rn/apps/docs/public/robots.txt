@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /showcase/
+
+Sitemap: https://react-native.grmlin.org/sitemap.xml

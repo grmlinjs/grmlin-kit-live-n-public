@@ -1,0 +1,57 @@
+# Grmlin workspace: rules
+
+Read before changing anything in this workspace. Each rule exists because breaking it cost time
+already, or would. Most failures they prevent are SILENT: builds and tests stay green.
+
+- **Where things live:** `AGENTS.md` (the map of the workspace).
+- **The app's own rules (57 of them):** `grmlin/AGENTS.md`. They ship with Grmlin, so they live
+  there, not here. Read them before touching `grmlin/`. Explained on docs.grmlin.org/rules.
+
+## Everywhere
+
+1. **No turbo. Ever.** Never install, run or add turbo (Turborepo) in any project. A leftover turbo
+   daemon nearly maxed out the machine's CPU. Workspaces use Bun: `bun --filter <name> <script>`.
+   If a project you pull in ships turbo, strip it out. Check for strays with `pgrep -af turbo`.
+2. **No Next.js.** The stack is Bun + React Router + Vite, in every project (the React Native
+   kit's docs site moved off Next.js too). If something pulled in ships Next.js, move it to React
+   Router or leave it out.
+3. **Bun is the package manager** in every project. No npm, pnpm or yarn lockfiles.
+4. **Keep it simple.** No "for now" stopgaps, and no building ahead of the need. When unsure, ask.
+5. **Secrets never get committed.** `.env*` (except `.env.example`), `.dev.vars` and
+   `zbox/sys-secrets/` stay out of git. Scan for keys before every push.
+6. **Deploy only when the owner asks.** Each project builds on Netlify only when its own folder
+   changes (`ignore` in each `netlify.toml`). Push only when the owner asks, since a push can start builds.
+7. **Docs are part of every change.** When the app changes, update its page in `grmlin-docs/docs/`
+   in the same piece of work. Write to teach: plain words, an example, the why, the file path.
+8. **Plain words** in interface text, docs and commit messages.
+9. **Don't stop processes you didn't start.** Check who owns a port before touching it. The owner's
+   dev server is on :5173; test on other ports.
+
+## The projects
+
+10. **`grmlin/` stands alone.** It is the download. Nothing in it may depend on `zbox/`,
+    `grmlin-docs/`, the kits or a pulled tool.
+11. **Pulled tools stay separate.** They keep their own git and run on their own; where a tool
+    feeds the app, it does so through `grmlin/.env`.
+12. **`grmlin/packages/ui` is the design reference.** Grmlin UI (`grmlin-ui/`) follows it: change a
+    component in Grmlin first, then copy it into the kit and rebuild its registry.
+13. **The React Native kit is the one mobile kit.** `grmlin-ui-rn` (React Native Reusables) is
+    what every Grmlin app and starter uses, in Grmlin's green style. Its components may change
+    (since 2026-11-28) to meet `grmlin-mobiles/zbox/theme-base.md`: change the kit first, then
+    copy into the starters. NativeWind UI's free docs are a guide only (no Pro, nothing copied);
+    Thomino's apps (`grmlin-mobiles/zbox/react-native/`) teach layouts and methods, never replicas.
+14. **Credit what we build on.** Third-party MIT projects keep their copyright in `LICENSE` and a
+    credit line on the site (basecn in Grmlin UI, React Native Reusables in the React Native kit).
+15. **Strip foreign tooling from anything pulled in:** other people's analytics IDs, Expo projects,
+    AI-tool configs, deploy settings. They report to, or act for, someone else.
+
+## Ports
+
+| Port | What |
+| --- | --- |
+| 5173 | The owner's Grmlin dev server (never stop it) |
+| 5190 | Grmlin's browser tests |
+| 4321 | Docs site (`bun run docs`) |
+| 3100 | Grmlin UI (`bun run ui`) |
+| 3200 | React Native kit docs (`bun run rn`) |
+| 3300 | The free library (`bun run free`) |
