@@ -1,7 +1,20 @@
 # Grmlin trademarks and brand
 
+**Build anything you like with the code. The Grmlin brand isn't part of the deal.**
+
+| ✅ The code is yours (MIT) | ❌ The brand stays Grmlin's (not licensed) |
+| --- | --- |
+| Use it for personal projects, client work or a product you sell | The name **Grmlin**, and the kit and app names (Grmlin UI, Grmlin Eats…) as product names |
+| Change anything, delete anything, add to it | The **logos** and the **mascot**, in any form |
+| Ship it, charge for what you build, keep your changes private | The **share images** (`og-image.png`, `og.png`…) |
+| Copy, fork and redistribute the code | **The look of grmlin.org and its sites**, used to pass as Grmlin |
+| Say your product is "built with Grmlin" | Naming your product, company or domain after Grmlin |
+| Keep the Grmlin logo in it **while you build** | Shipping your product with the Grmlin name or logo still in it |
+
+The rest of this page explains each row.
+
 The **code** in this repository is free under the [MIT licence](LICENSE): use it, change it,
-sell what you build with it.
+sell what you build with it. Its one condition: keep the licence text with copies of the code.
 
 The **Grmlin brand is not part of that licence.** The MIT licence covers copyright in the code; it
 doesn't give anyone the right to use the Grmlin name or brand. This is the same approach as

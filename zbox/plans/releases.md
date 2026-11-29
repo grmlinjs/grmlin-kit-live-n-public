@@ -175,7 +175,8 @@ out with the next release. The public repo stays a copy of what we ship.
 
 | Version | Status | Date | From commit | What's in it |
 | --- | --- | --- | --- | --- |
-| v0.1.0 | ready | 2026-11-29 | a4cd8f3 | First public preview: Grmlin.js (roadmap phases 1 to 14), 8 app templates and 3 blank starters, both UI kits, the docs, the free library |
+| v0.1.0 | released | 2026-11-29 | a4cd8f3 | First public preview: Grmlin.js (roadmap phases 1 to 14), 8 app templates and 3 blank starters, both UI kits, the docs, the free library |
+| v0.1.1 | ready | 2026-11-29 | c73de2e | Code MIT, brand not (TRADEMARKS.md); websites out of the repo; trailing-slash canonicals; grm:deploy reads .env.production; repo links. Replaces the public history (one commit) |
 
 Status: `planned` → `checking` → `ready` (snapshot made, waiting for the owner) → `released`.
 

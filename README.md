@@ -45,9 +45,25 @@ Grmlin is everything one person needs to build and run a software business, give
   shadcn CLI.
 - **A toolbox** of guides ([`zbox/`](zbox/)) for running a one-person business around the code.
 
-The code is MIT licensed: use it for personal or paid work, change anything, ship it. The Grmlin
-name, logos and mascot are not: see [TRADEMARKS.md](TRADEMARKS.md). The docs live at
-[docs.grmlin.org](https://docs.grmlin.org).
+The docs live at [docs.grmlin.org](https://docs.grmlin.org).
+
+## What you can do with it
+
+**Build anything you like with the code. The Grmlin brand isn't part of the deal.**
+
+| ✅ The code is yours (MIT) | ❌ The brand stays Grmlin's (not licensed) |
+| --- | --- |
+| Use it for personal projects, client work or a product you sell | The name **Grmlin**, and the kit and app names (Grmlin UI, Grmlin Eats…) as product names |
+| Change anything, delete anything, add to it | The **logos** and the **mascot**, in any form |
+| Ship it, charge for what you build, keep your changes private | The **share images** (`og-image.png`, `og.png`…) |
+| Copy, fork and redistribute the code | **The look of grmlin.org and its sites**, used to pass as Grmlin |
+| Say your product is "built with Grmlin" | Naming your product, company or domain after Grmlin |
+| Keep the Grmlin logo in it **while you build** | Shipping your product with the Grmlin name or logo still in it |
+
+In short: **take the code, make it yours, give it your own name and logo before you launch.** The
+code is under the [MIT licence](LICENSE), and its one condition is that you keep the licence text
+with copies of the code. The brand is covered in [TRADEMARKS.md](TRADEMARKS.md).
+This is how Next.js and most open-source projects work.
 
 > **Version 0.1.1 is a public preview.** It works and you can build on it today, but things may
 > still change between 0.x versions. Version 1.0 is when we promise they won't. See
